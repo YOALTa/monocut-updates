@@ -26048,6 +26048,7 @@
     e.key = key;
     e.w = cw;
     e.h = chh;
+    e.edge = pad - bp;
     return e;
   }
   var fontTick = 0;
@@ -26451,11 +26452,12 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);int H=int(S2.y);if(q.y<H){int x=q.x*4
     layer(p, c, t, fr, frames) {
       const lt = t - c.start, m = motion(c, lt), W2 = this.w, H = this.h;
       let out = this.clear(this.target());
-      let tex, sw, sh, premul = false, turn = 0;
+      let tex, sw, sh, premul = false, turn = 0, fr0 = null;
       const gen = c.type === "text" || c.type === "shape";
       if (gen) {
         const r = c.type === "text" ? drawText(c, lt, p, W2, H) : drawShape(c, lt, W2, H);
         if (!r) return out;
+        fr0 = r;
         tex = this.upload(c.id, r.canvas, r.key, true);
         sw = r.w;
         sh = r.h;
@@ -26475,6 +26477,10 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);int H=int(S2.y);if(q.y<H){int x=q.x*4
         k = c.fit === "fill" ? Math.max(a1, a2) : Math.min(a1, a2);
       }
       let bw = !gen && c.fit === "stretch" ? W2 : iw * k, bh = !gen && c.fit === "stretch" ? H : ih * k;
+      if (c.back && !gen) {
+        const s0 = at(c, "tf.o", lt) / 100;
+        this.draw(out, this.prog("back", HEAD + "uniform vec3 A,Z;void main(){o=vec4(mix(A,Z,(v.x+v.y)*.5)*a,a);}"), { A: rgb(c.back[0]), Z: rgb(c.back[1] || c.back[0]), a: s0 }, true);
+      }
       if (c.backfill && !gen) {
         const f = Math.max(W2 / iw, H / ih);
         const L = this.target();
@@ -26488,7 +26494,8 @@ void main(){ivec2 q=ivec2(gl_FragCoord.xy);int H=int(S2.y);if(q.y<H){int x=q.x*4
       bw *= s * at(c, "tf.sx", lt) / 100 * m.sx;
       bh *= s * at(c, "tf.sy", lt) / 100 * m.sy;
       const ro = (at(c, "tf.r", lt) + m.r) * Math.PI / 180;
-      const box = [W2 / 2 + (at(c, "tf.x", lt) / 100 + m.x) * W2, H / 2 + (at(c, "tf.y", lt) / 100 + m.y) * H, bw, bh];
+      const pin = c.pin && c.type === "text" ? (bw / 2 - bw / sw * (fr0?.edge || 0)) * (c.pin === "l" ? 1 : -1) : 0;
+      const box = [W2 / 2 + (at(c, "tf.x", lt) / 100 + m.x) * W2 + pin, H / 2 + (at(c, "tf.y", lt) / 100 + m.y) * H, bw, bh];
       frames?.boxes?.set(c.id, { box, ro });
       const mk = c.mask?.type && c.mask.type !== "none" ? Object.keys(MASKS).indexOf(c.mask.type) : 0, mr = at(c, "mask.r", lt) * Math.PI / 180, lut = c.lut && this.lut(c.lut, frames?.lut?.(c.lut)), ck = c.chroma?.on;
       this.draw(out, this.prog("clip", CLIP, QUAD), this.base(tex, {
