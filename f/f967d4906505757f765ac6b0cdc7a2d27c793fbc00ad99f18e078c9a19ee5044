@@ -1,0 +1,10 @@
+Monocut is built with other people's free software. Each part keeps its own licence, in this folder or beside it.
+
+FFmpeg 8.1 (GPL v3) runs as a separate program. This build is by BtbN: https://github.com/BtbN/FFmpeg-Builds
+Its source code: https://github.com/FFmpeg/FFmpeg/tree/release/8.1
+Electron and Chromium: see LICENSE.electron.txt and LICENSES.chromium.html in the main folder.
+sherpa-onnx and ONNX Runtime (Apache 2.0, MIT). Speech models: NVIDIA Parakeet (CC BY 4.0), Kokoro (Apache 2.0), CED sound tagging (Apache 2.0).
+Mediabunny (MPL 2.0): https://github.com/Vanilagy/mediabunny
+Fonts: SIL Open Font Licence or Apache 2.0, one file for each in the fonts folder.
+The music and sound effects are made by Monocut itself, and you may use them in anything.
+koffi (MIT): https://github.com/Koromix/koffi

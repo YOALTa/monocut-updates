@@ -1,0 +1,94 @@
+// src/renderer/audio.js
+var mc = window.mc;
+var ctx;
+var node;
+var sys;
+var mic;
+var muted = false;
+var conf;
+var micGain;
+async function call(n, ...a) {
+  const r = await mc.call(n, ...a);
+  if (r.error) throw new Error(r.error);
+  return r.ok;
+}
+async function start() {
+  ctx = new AudioContext({ sampleRate: 48e3, latencyHint: "interactive" });
+  await ctx.audioWorklet.addModule("worklet.js");
+  node = new AudioWorkletNode(ctx, "tap", { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] });
+  const quiet = ctx.createGain();
+  quiet.gain.value = 0;
+  node.connect(quiet).connect(ctx.destination);
+  let last = 0;
+  node.port.onmessage = (e) => {
+    mc.send("pcm", e.data.pcm);
+    const t = performance.now();
+    if (t - last > 120) {
+      last = t;
+      mc.send("levels", { sys: e.data.s, mic: e.data.m });
+    }
+  };
+  await ctx.resume();
+}
+async function sync() {
+  if (conf.systemAudio && !sys) {
+    try {
+      const st = await navigator.mediaDevices.getDisplayMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: { frameRate: 1, width: 160, height: 90 } });
+      const t = st.getAudioTracks()[0];
+      st.getVideoTracks().forEach((v) => v.stop());
+      if (!t) throw new Error("no system sound");
+      sys = ctx.createMediaStreamSource(new MediaStream([t]));
+      sys.connect(node, 0, 0);
+      t.onended = () => {
+        sys?.disconnect();
+        sys = null;
+        setTimeout(sync, 2e3);
+      };
+    } catch (e) {
+      console.warn("system sound", e.message);
+    }
+  } else if (!conf.systemAudio && sys) {
+    sys.mediaStream.getTracks().forEach((t) => t.stop());
+    sys.disconnect();
+    sys = null;
+  }
+  if (mic && (!conf.micAudio || mic.dev !== conf.micDevice)) {
+    mic.src.mediaStream.getTracks().forEach((t) => t.stop());
+    micGain.disconnect();
+    mic = null;
+  }
+  if (conf.micAudio && !mic) {
+    const ask = (dev) => navigator.mediaDevices.getUserMedia({ audio: { deviceId: dev && dev !== "default" ? { exact: dev } : void 0, echoCancellation: false, noiseSuppression: true, autoGainControl: false } });
+    try {
+      const st = await ask(conf.micDevice).catch(() => ask());
+      const src = ctx.createMediaStreamSource(st);
+      micGain = ctx.createGain();
+      micGain.gain.value = muted ? 0 : 1;
+      src.connect(micGain).connect(node, 0, 1);
+      mic = { src, dev: conf.micDevice };
+      st.getAudioTracks()[0].onended = () => {
+        mic = null;
+        setTimeout(sync, 2e3);
+      };
+    } catch (e) {
+      console.warn("microphone", e.message);
+    }
+  }
+}
+mc.on("audioconf", (c) => {
+  conf = c;
+  sync();
+});
+mc.on("mic", (m) => {
+  muted = m;
+  if (micGain) micGain.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.01);
+});
+navigator.mediaDevices.addEventListener("devicechange", () => {
+  if (conf?.micAudio && !mic) sync();
+});
+(async () => {
+  const b = await call("boot");
+  conf = b.settings.capture;
+  await start();
+  await sync();
+})().catch((e) => console.error(e));

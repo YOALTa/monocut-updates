@@ -1,0 +1,15 @@
+// src/preload/preload.js
+var { contextBridge, ipcRenderer, webUtils } = require("electron");
+contextBridge.exposeInMainWorld("mc", {
+  call: (name, ...args) => ipcRenderer.invoke("mc:" + name, ...args),
+  on: (name, fn) => {
+    const h = (_e, ...a) => fn(...a);
+    ipcRenderer.on("mc:" + name, h);
+    return () => ipcRenderer.removeListener("mc:" + name, h);
+  },
+  send: (name, data) => ipcRenderer.send("mc:" + name, data),
+  pathOf: (file) => webUtils.getPathForFile(file),
+  onRegion: (fn) => ipcRenderer.on("region:image", (_e, d) => fn(d)),
+  regionDone: (box) => ipcRenderer.invoke("region:done", box),
+  platform: process.platform
+});

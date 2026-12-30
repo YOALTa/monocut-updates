@@ -1,0 +1,30 @@
+// src/renderer/worklet.js
+var Tap = class extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.n = 960;
+    this.b = new Int16Array(this.n * 4);
+    this.i = 0;
+    this.s = 0;
+    this.m = 0;
+  }
+  process(inp) {
+    const s = inp[0], m = inp[1], sl = s?.[0], sr = s?.[1] || sl, ml = m?.[0], mr = m?.[1] || ml, len = 128;
+    for (let k = 0; k < len; k++) {
+      const v = [sl ? sl[k] : 0, sr ? sr[k] : 0, ml ? ml[k] : 0, mr ? mr[k] : 0];
+      for (let c = 0; c < 4; c++) this.b[this.i * 4 + c] = Math.max(-1, Math.min(1, v[c])) * 32767;
+      const a = Math.abs(v[0]), d = Math.abs(v[2]);
+      if (a > this.s) this.s = a;
+      if (d > this.m) this.m = d;
+      if (++this.i === this.n) {
+        this.port.postMessage({ pcm: this.b, s: this.s, m: this.m }, [this.b.buffer]);
+        this.b = new Int16Array(this.n * 4);
+        this.i = 0;
+        this.s = 0;
+        this.m = 0;
+      }
+    }
+    return true;
+  }
+};
+registerProcessor("tap", Tap);

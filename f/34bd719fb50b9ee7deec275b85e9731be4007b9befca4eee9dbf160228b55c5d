@@ -1,0 +1,1 @@
+<!doctype html><meta charset="utf-8"><title>Monocut region</title><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="small.css"><body class="region"><canvas></canvas><div id="tip">Drag to pick an area. Esc to cancel, Enter for the whole screen.</div><script type="module" src="small.js"></script>

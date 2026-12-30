@@ -1,0 +1,116 @@
+// src/renderer/small.js
+var mc = window.mc;
+var $ = (s) => document.querySelector(s);
+var kind = document.body.className;
+if (kind === "toast") {
+  mc.on("badge", ({ n, about }) => {
+    const d = document.createElement("div"), b = document.createElement("b"), t = document.createElement("span");
+    d.className = "badge";
+    b.textContent = n;
+    t.textContent = about;
+    d.append(b, t);
+    document.body.replaceChildren(d);
+  });
+  const I = { rec: '<circle cx="8" cy="8" r="7" fill="#fff"/>', stop: '<rect x="2" y="2" width="12" height="12" rx="2" fill="#fff"/>', check: '<path d="M2 8.500l4 4 8-9" stroke="#fff" stroke-width="2.500" fill="none"/>', clip: '<path d="M8 1v14M3 4v8M13 4v8" stroke="#fff" stroke-width="2.500"/>', pause: '<path d="M5 2v12M11 2v12" stroke="#fff" stroke-width="3.500"/>', warn: '<path d="M8 1v9M8 13v2" stroke="#fff" stroke-width="3"/>', mark: '<path d="M4 1h8v14l-4-4-4 4z" fill="#fff"/>', dot: '<circle cx="8" cy="8" r="4" fill="#fff"/>', mic: '<path d="M8 1v8M3 7a5 5 0 0 0 10 0M8 12v3" stroke="#fff" stroke-width="2" fill="none"/>', micoff: '<path d="M8 1v8M3 7a5 5 0 0 0 10 0M8 12v3M1 1l14 14" stroke="#fff" stroke-width="2" fill="none"/>' };
+  let ac;
+  const beep = (a, b) => {
+    ac ||= new AudioContext();
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.setValueAtTime(a, t);
+    o.frequency.exponentialRampToValueAtTime(b, t + 0.09);
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(1e-3, t + 0.16);
+    o.connect(g).connect(ac.destination);
+    o.start(t);
+    o.stop(t + 0.17);
+  };
+  mc.on("toast", ({ text, icon, sound }) => {
+    $("#m").textContent = text;
+    $("#i").innerHTML = `<svg viewBox="0 0 16 16">${I[icon] || I.dot}</svg>`;
+    const t = $("#t");
+    t.classList.remove("in");
+    void t.offsetWidth;
+    t.classList.add("in");
+    if (sound) icon === "stop" ? beep(700, 420) : icon === "warn" ? beep(220, 180) : beep(620, 940);
+  });
+}
+if (kind === "cam") {
+  const go = async () => {
+    const { ok } = await mc.call("boot"), w = ok.settings.webcam;
+    document.body.classList.toggle("square", w.shape === "square");
+    const ask = (id) => navigator.mediaDevices.getUserMedia({ video: { deviceId: id ? { exact: id } : void 0, width: 640, height: 640 } });
+    $("video").srcObject = await ask(w.device).catch(() => ask());
+  };
+  go().catch(() => {
+    document.body.innerHTML = '<div style="padding:30% 10%;text-align:center;background:#000;border-radius:50%;height:100%">No camera found</div>';
+  });
+}
+if (kind === "region") {
+  const c = $("canvas"), g = c.getContext("2d");
+  let img, a, b, done = false;
+  const fin = (box) => {
+    if (!done) {
+      done = true;
+      mc.regionDone(box);
+    }
+  };
+  const draw = () => {
+    const w = c.width = innerWidth * devicePixelRatio, h = c.height = innerHeight * devicePixelRatio, k = devicePixelRatio;
+    if (!img) return;
+    g.drawImage(img, 0, 0, w, h);
+    g.fillStyle = "rgba(0,0,0,.55)";
+    g.fillRect(0, 0, w, h);
+    if (!a || !b) return;
+    const x = Math.min(a.x, b.x) * k, y = Math.min(a.y, b.y) * k, W = Math.abs(a.x - b.x) * k, H = Math.abs(a.y - b.y) * k;
+    if (W < 1 || H < 1) return;
+    g.drawImage(img, x / w * img.width, y / h * img.height, W / w * img.width, H / h * img.height, x, y, W, H);
+    g.strokeStyle = "#fff";
+    g.lineWidth = 2 * k;
+    g.strokeRect(x, y, W, H);
+    const t = `${Math.round(W / w * img.width)} \xD7 ${Math.round(H / h * img.height)}`;
+    g.font = `600 ${13 * k}px Inter`;
+    const tw = g.measureText(t).width;
+    const ty = y > 34 * k ? y - 30 * k : y + 8 * k;
+    g.fillStyle = "#000";
+    g.fillRect(x, ty, tw + 16 * k, 24 * k);
+    g.fillStyle = "#fff";
+    g.fillText(t, x + 8 * k, ty + 16.5 * k);
+  };
+  mc.onRegion((d) => {
+    const i = new Image();
+    i.onload = () => {
+      img = i;
+      draw();
+    };
+    i.src = d.url;
+  });
+  addEventListener("pointerdown", (e) => {
+    if (e.button) return fin(null);
+    a = b = { x: e.clientX, y: e.clientY };
+    $("#tip").hidden = true;
+  });
+  addEventListener("pointermove", (e) => {
+    if (a) {
+      b = { x: Math.max(0, Math.min(innerWidth, e.clientX)), y: Math.max(0, Math.min(innerHeight, e.clientY)) };
+      draw();
+    }
+  });
+  addEventListener("pointerup", () => {
+    if (!a) return;
+    const w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+    if (w < 5 || h < 5) {
+      a = b = null;
+      $("#tip").hidden = false;
+      return draw();
+    }
+    fin({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w, h, vw: innerWidth });
+  });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") fin(null);
+    if (e.key === "Enter") fin({ x: 0, y: 0, w: innerWidth, h: innerHeight, vw: innerWidth });
+  });
+  addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    fin(null);
+  });
+}
