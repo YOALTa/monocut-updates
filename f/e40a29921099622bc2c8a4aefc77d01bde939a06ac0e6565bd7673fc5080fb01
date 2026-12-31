@@ -13,13 +13,13 @@ async function call(n, ...a) {
   return r.ok;
 }
 async function start() {
-  ctx = new AudioContext({ sampleRate: 48e3, latencyHint: "interactive" });
+  ctx = new AudioContext({ sampleRate: 48e3, latencyHint: "playback" });
   await ctx.audioWorklet.addModule("worklet.js");
   node = new AudioWorkletNode(ctx, "tap", { numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [1] });
   const quiet = ctx.createGain();
   quiet.gain.value = 0;
   node.connect(quiet).connect(ctx.destination);
-  let last = 0;
+  let last = 0, sent = 0;
   node.port.onmessage = (e) => {
     mc.send("pcm", e.data.pcm);
     const t = performance.now();
@@ -27,6 +27,7 @@ async function start() {
       last = t;
       mc.send("levels", { sys: e.data.s, mic: e.data.m });
     }
+    if (++sent % 250 === 1) mc.send("pcminfo", { base: ctx.baseLatency || 0, under: ctx.playbackStats?.underrunEvents ?? ctx.playoutStats?.fallbackFramesEvents ?? null, rate: sys?.mediaStream.getAudioTracks()[0]?.getSettings().sampleRate || 0 });
   };
   await ctx.resume();
 }

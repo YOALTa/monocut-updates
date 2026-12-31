@@ -43528,8 +43528,18 @@ async function capturePage(root) {
       field("Microphone", select([["default", "Windows default"], ...mics.filter((m) => m.deviceId !== "default").map((m) => [m.deviceId, m.label || "Microphone"])], c.micDevice, (v) => cap({ micDevice: v }))),
       field("Mic volume", slider({ min: 0, max: 300, value: c.micGain, def: 100, unit: "%", onDone: (v) => cap({ micGain: v }) })),
       field("Keep mic and PC sound separate", toggle(c.separateTracks, (v) => cap({ separateTracks: v })), "So you can lower one without the other in the editor"),
-      field("Move sound", slider({ min: -500, max: 500, step: 10, value: c.audioOffsetMs, def: 0, unit: " ms", onDone: (v) => cap({ audioOffsetMs: v }) }), "Only if sound and picture are out of step. Plus is later.")
+      field("Move sound", slider({ min: -500, max: 500, step: 10, value: c.audioOffsetMs, def: 0, unit: " ms", onDone: (v) => cap({ audioOffsetMs: v }) }), "Only if sound and picture are out of step. Plus is later."),
+      h("h3", null, "Clips look or sound wrong?"),
+      h("p.hint", null, "This checks your newest clip and lists how recording runs on this PC: your parts, settings and speeds. It stays here until you copy it and paste it somewhere."),
+      btn("Make a report", showReport, { icon: "ClipboardList", small: true })
     );
+  }
+  async function showReport() {
+    const t = await call("report");
+    if (await dialog("Recording report", h("pre.report", null, t), [{ label: "Copy", kind: "primary", value: true }], { class: "wide" })) {
+      await call("copyText", t);
+      say("Copied");
+    }
   }
   function drawReady() {
     if (!readyEl) return;
