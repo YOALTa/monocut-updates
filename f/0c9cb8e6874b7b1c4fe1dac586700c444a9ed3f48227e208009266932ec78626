@@ -44299,12 +44299,12 @@ async function shotPage(root, file) {
   const A0 = { bright: 100, contrast: 100, sat: 100, hue: 0, gray: 0, sepia: 0, blur: 0, invert: 0 }, F0 = { bg: "none", pad: 6, radius: 2, shadow: 40 };
   let objs = [], adj = { ...A0 }, frame = { ...F0 }, sel = null, tool = "select", crop = null, dirty = false, zoom = 0, n3 = 1;
   const st = { color: "#ff3b30", w: Math.max(3, Math.round(base.width / 320)), o: 100, fill: false, font: "Inter", size: Math.max(20, Math.round(base.width / 28)), bold: true, italic: false, underline: false, bg: false, outline: false, emoji: "\u{1F525}", tol: 32, amt: 14 };
-  const undo = [], redo = [];
+  const undo = [], redo2 = [];
   const snap = () => ({ base, objs: structuredClone(objs.map((o) => ({ ...o, img: void 0 }))), imgs: objs.map((o) => o.img), adj: { ...adj }, frame: { ...frame } });
   const push = () => {
     undo.push(snap());
     if (undo.length > 60) undo.shift();
-    redo.length = 0;
+    redo2.length = 0;
     dirty = true;
   };
   const restore = (s2) => {
@@ -44323,7 +44323,7 @@ async function shotPage(root, file) {
     restore(a.pop());
   };
   const cv = h("canvas"), hold = h("div.shothold", null, cv), stage = h("div.shotstage", null, hold), bar = h("div.toolbar"), panel = h("div.shotside"), g2 = cv.getContext("2d"), zl = h("span.z");
-  root.append(h("div.phead", null, h("div.row", null, btn("", () => leave().then((ok) => ok !== false && (dirty = false, go("library"))), { icon: "ArrowLeft", tip: "Back" }), h("h1.name", null, file.split(/[\\/]/).pop())), h("div.tools", null, btn("", () => back2(undo, redo), { icon: "Undo2", tip: "Undo (Ctrl Z)" }), btn("", () => back2(redo, undo), { icon: "Redo2", tip: "Redo (Ctrl Y)" }), btn("", () => setZoom((zoom || scale()) / 1.25), { icon: "ZoomOut", tip: "Zoom out" }), zl, btn("", () => setZoom((zoom || scale()) * 1.25), { icon: "ZoomIn", tip: "Zoom in" }), btn("", () => {
+  root.append(h("div.phead", null, h("div.row", null, btn("", () => leave().then((ok) => ok !== false && (dirty = false, go("library"))), { icon: "ArrowLeft", tip: "Back" }), h("h1.name", null, file.split(/[\\/]/).pop())), h("div.tools", null, btn("", () => back2(undo, redo2), { icon: "Undo2", tip: "Undo (Ctrl Z)" }), btn("", () => back2(redo2, undo), { icon: "Redo2", tip: "Redo (Ctrl Y)" }), btn("", () => setZoom((zoom || scale()) / 1.25), { icon: "ZoomOut", tip: "Zoom out" }), zl, btn("", () => setZoom((zoom || scale()) * 1.25), { icon: "ZoomIn", tip: "Zoom in" }), btn("", () => {
     zoom = 0;
     fit2();
   }, { icon: "Maximize", tip: "Fit" }), btn("Copy", async () => {
@@ -45072,8 +45072,8 @@ async function shotPage(root, file) {
   }, out: out2 };
   return { leave, off: () => ro.disconnect(), drop: (fs) => fs.forEach((f) => addImage(f).catch(() => say("That picture would not open.", "bad"))), key: (e) => {
     const c = e.ctrlKey, l = e.key.toLowerCase();
-    if (c && l === "z") return e.shiftKey ? back2(redo, undo) : back2(undo, redo);
-    if (c && l === "y") return back2(redo, undo);
+    if (c && l === "z") return e.shiftKey ? back2(redo2, undo) : back2(undo, redo2);
+    if (c && l === "y") return back2(redo2, undo);
     if (c && l === "s") {
       e.preventDefault();
       return save(true);
@@ -45107,9 +45107,9 @@ function flood(src, x, y, hex2, tol, op) {
   c.height = src.height;
   const g2 = c.getContext("2d");
   g2.drawImage(src, 0, 0);
-  const d = g2.getImageData(0, 0, c.width, c.height), p = d.data, W3 = c.width, H2 = c.height, s2 = (y * W3 + x) * 4, R2 = p[s2], G2 = p[s2 + 1], B2 = p[s2 + 2], n3 = parseInt(hex2.slice(1, 7), 16), nr = n3 >> 16, ng = n3 >> 8 & 255, nb = n3 & 255, seen = new Uint8Array(W3 * H2), st = [x, y], T = tol * tol * 3, ok = (i) => {
+  const d = g2.getImageData(0, 0, c.width, c.height), p = d.data, W3 = c.width, H2 = c.height, s2 = (y * W3 + x) * 4, R2 = p[s2], G2 = p[s2 + 1], B2 = p[s2 + 2], n3 = parseInt(hex2.slice(1, 7), 16), nr = n3 >> 16, ng = n3 >> 8 & 255, nb = n3 & 255, seen2 = new Uint8Array(W3 * H2), st = [x, y], T = tol * tol * 3, ok = (i) => {
     const q2 = i * 4, a = p[q2] - R2, b = p[q2 + 1] - G2, e = p[q2 + 2] - B2;
-    return !seen[i] && a * a + b * b + e * e <= T;
+    return !seen2[i] && a * a + b * b + e * e <= T;
   };
   while (st.length) {
     const cy = st.pop();
@@ -45122,7 +45122,7 @@ function flood(src, x, y, hex2, tol, op) {
     }
     let up = 0, dn = 0;
     for (; cx < W3 && ok(i); cx++, i++) {
-      seen[i] = 1;
+      seen2[i] = 1;
       if (cy > 0) {
         const u = ok(i - W3);
         if (u && !up) st.push(cx, cy - 1);
@@ -45135,7 +45135,7 @@ function flood(src, x, y, hex2, tol, op) {
       }
     }
   }
-  for (let i = 0; i < seen.length; i++) if (seen[i]) {
+  for (let i = 0; i < seen2.length; i++) if (seen2[i]) {
     const q2 = i * 4;
     p[q2] += (nr - p[q2]) * op;
     p[q2 + 1] += (ng - p[q2 + 1]) * op;
@@ -47542,7 +47542,7 @@ function makeInspector(E3, root) {
     fill(body, l.length > 1 && h("p.hint", null, `${l.length} clips selected. Changes go to all of them.`), PANES[tab](c));
     if (same3) body.scrollTop = y;
   }
-  function num(p, label2, min, max, unit = "", step = 1, o = {}) {
+  function num2(p, label2, min, max, unit = "", step = 1, o = {}) {
     const c = E3.selected()[0];
     let k;
     const s2 = slider({ min, max, step, unit, label: label2, value: at(c, p, lt(c)), def: DEF[p] ?? 0, onInput: (v) => E3.setProp(p, v), onDone: (v) => {
@@ -47602,8 +47602,8 @@ function makeInspector(E3, root) {
           delete x.tf;
           dropKeys(x, "tf.");
         }),
-        !adj && [num("tf.s", "Size", 5, 400, "%"), num("tf.x", "Left, right", -100, 100, "", 0.1), num("tf.y", "Up, down", -100, 100, "", 0.1), num("tf.r", "Turn", -180, 180, "\xB0")],
-        num("tf.o", "Opacity", 0, 100, "%"),
+        !adj && [num2("tf.s", "Size", 5, 400, "%"), num2("tf.x", "Left, right", -100, 100, "", 0.1), num2("tf.y", "Up, down", -100, 100, "", 0.1), num2("tf.r", "Turn", -180, 180, "\xB0")],
+        num2("tf.o", "Opacity", 0, 100, "%"),
         !adj && h("div.row.wrap", null, still2 && [btn("Fit", () => setAll((x) => {
           x.fit = "fit";
         }), { small: true, on: !c.fit || c.fit === "fit", tip: "Show all of it" }), btn("Fill", () => setAll((x) => {
@@ -47621,14 +47621,14 @@ function makeInspector(E3, root) {
         field("Mix with what is below", select(Object.entries(BLENDS), c.blend || "normal", (v) => setAll((x) => {
           x.blend = v;
         }, false))),
-        !adj && h("details", null, h("summary", null, "Stretch, corners and border"), num("tf.sx", "Width", 5, 400, "%"), num("tf.sy", "Height", 5, 400, "%"), still2 && [num("tf.round", "Round corners", 0, 100, "%"), num("tf.border", "Border", 0, 100, "%"), field("Border colour", color(c.borderColor || "#ffffff", (v) => {
+        !adj && h("details", null, h("summary", null, "Stretch, corners and border"), num2("tf.sx", "Width", 5, 400, "%"), num2("tf.sy", "Height", 5, 400, "%"), still2 && [num2("tf.round", "Round corners", 0, 100, "%"), num2("tf.border", "Border", 0, 100, "%"), field("Border colour", color(c.borderColor || "#ffffff", (v) => {
           for (const x of E3.selected()) x.borderColor = v;
           E3.live();
         }, () => E3.commit()))]),
         still2 && [head("Crop", (x) => {
           delete x.crop;
           dropKeys(x, "crop.");
-        }), num("crop.l", "Left", 0, 90, "%"), num("crop.r", "Right", 0, 90, "%"), num("crop.t", "Top", 0, 90, "%"), num("crop.b", "Bottom", 0, 90, "%"), h("div.row.wrap", null, h("small", null, "Crop to"), [["1:1", 1], ["9:16", 9 / 16], ["16:9", 16 / 9], ["4:5", 0.8]].map(([t, r]) => btn(t, () => setAll((x) => {
+        }), num2("crop.l", "Left", 0, 90, "%"), num2("crop.r", "Right", 0, 90, "%"), num2("crop.t", "Top", 0, 90, "%"), num2("crop.b", "Bottom", 0, 90, "%"), h("div.row.wrap", null, h("small", null, "Crop to"), [["1:1", 1], ["9:16", 9 / 16], ["16:9", 16 / 9], ["4:5", 0.8]].map(([t, r]) => btn(t, () => setAll((x) => {
           const m = E3.mediaOf(x), q2 = m.w / m.h;
           x.crop = q2 > r ? { l: 50 * (1 - r / q2), r: 50 * (1 - r / q2), t: 0, b: 0 } : { t: 50 * (1 - q2 / r), b: 50 * (1 - q2 / r), l: 0, r: 0 };
         }), { small: true })))]
@@ -47641,7 +47641,7 @@ function makeInspector(E3, root) {
       }) }, h("i.no", null, icon("Ban", 16)), "None"), Object.entries(FILTERS).map(([k, f]) => h("button", { class: c.filter === k ? "on" : "", onClick: () => setAll((x) => {
         x.filter = k;
       }) }, h("i", { style: { background: swatch(f[1]) } }), f[0]))),
-      c.filter && num("filterAmt", "Strength", 0, 100, "%"),
+      c.filter && num2("filterAmt", "Strength", 0, 100, "%"),
       field("Colour file (.cube)", h("div.row", null, btn(c.lut ? c.lut.split(/[\\/]/).pop().slice(0, 18) : "Load", async () => {
         const f = (await call("pick", "lut", false))[0];
         if (f) setAll((x) => {
@@ -47650,32 +47650,32 @@ function makeInspector(E3, root) {
       }, { small: true }), c.lut && btn("", () => setAll((x) => {
         delete x.lut;
       }), { icon: "X", small: true, kind: "ghost", tip: "Remove" }))),
-      c.lut && num("lutAmt", "File strength", 0, 100, "%"),
+      c.lut && num2("lutAmt", "File strength", 0, 100, "%"),
       head("Light", (x) => {
         for (const k of ["exposure", "contrast", "highlights", "shadows", "whites", "blacks", "fade"]) if (x.color) delete x.color[k];
         dropKeys(x, "color.");
       }),
-      num("color.exposure", "Brightness", -100, 100),
-      num("color.contrast", "Contrast", -100, 100),
-      num("color.highlights", "Highlights", -100, 100),
-      num("color.shadows", "Shadows", -100, 100),
-      num("color.whites", "Whites", -100, 100),
-      num("color.blacks", "Blacks", -100, 100),
-      num("color.fade", "Fade", 0, 100),
+      num2("color.exposure", "Brightness", -100, 100),
+      num2("color.contrast", "Contrast", -100, 100),
+      num2("color.highlights", "Highlights", -100, 100),
+      num2("color.shadows", "Shadows", -100, 100),
+      num2("color.whites", "Whites", -100, 100),
+      num2("color.blacks", "Blacks", -100, 100),
+      num2("color.fade", "Fade", 0, 100),
       head("Colour", (x) => {
         for (const k of ["saturation", "vibrance", "temp", "tint", "hue"]) if (x.color) delete x.color[k];
       }),
-      num("color.saturation", "Saturation", -100, 100),
-      num("color.vibrance", "Vibrance", -100, 100),
-      num("color.temp", "Warm, cool", -100, 100),
-      num("color.tint", "Green, pink", -100, 100),
-      num("color.hue", "Shift colours", -180, 180, "\xB0"),
+      num2("color.saturation", "Saturation", -100, 100),
+      num2("color.vibrance", "Vibrance", -100, 100),
+      num2("color.temp", "Warm, cool", -100, 100),
+      num2("color.tint", "Green, pink", -100, 100),
+      num2("color.hue", "Shift colours", -180, 180, "\xB0"),
       head("Detail", (x) => {
         for (const k of ["sharpen", "vignette", "grain"]) if (x.color) delete x.color[k];
       }),
-      num("color.sharpen", "Sharpen", 0, 100),
-      num("color.vignette", "Dark edges", -100, 100),
-      num("color.grain", "Grain", 0, 100),
+      num2("color.sharpen", "Sharpen", 0, 100),
+      num2("color.vignette", "Dark edges", -100, 100),
+      num2("color.grain", "Grain", 0, 100),
       head("Curves", (x) => {
         delete x.curves;
       }),
@@ -47781,8 +47781,8 @@ function makeInspector(E3, root) {
         field("Sound on", toggle(!mu, (v) => setAll((x) => {
           x.mute = !v;
         }, false))),
-        num("vol", "Volume", 0, 400, "%"),
-        num("pan", "Left, right", -100, 100),
+        num2("vol", "Volume", 0, 400, "%"),
+        num2("pan", "Left, right", -100, 100),
         time2(c, "fadeIn", "Fade in"),
         time2(c, "fadeOut", "Fade out"),
         field("Lower it when someone talks", toggle(c.duck, (v) => setAll((x) => {
@@ -47827,7 +47827,7 @@ function makeInspector(E3, root) {
         k.on && [field("Colour", h("div.row", null, color(k.color || "#00ff00", (v) => {
           for (const x of E3.selected()) x.chroma.color = v;
           E3.live();
-        }, () => E3.commit()))), btn("Pick it from the picture", pickKey, { small: true, icon: "Pipette" }), num("chroma.sim", "How much", 0, 100), num("chroma.smooth", "Soft edge", 0, 100), num("chroma.spill", "Clean the glow", 0, 100)],
+        }, () => E3.commit()))), btn("Pick it from the picture", pickKey, { small: true, icon: "Pipette" }), num2("chroma.sim", "How much", 0, 100), num2("chroma.smooth", "Soft edge", 0, 100), num2("chroma.spill", "Clean the glow", 0, 100)],
         head("Mask", (x) => {
           delete x.mask;
           dropKeys(x, "mask.");
@@ -47835,7 +47835,7 @@ function makeInspector(E3, root) {
         chips(Object.entries(MASKS).slice(1), mk === "none" ? null : mk, (id) => setAll((x) => {
           x.mask = id ? { ...x.mask, type: id } : void 0;
         }), "None"),
-        mk !== "none" && [num("mask.w", "Width", 1, 200, "%"), num("mask.h", "Height", 1, 200, "%"), num("mask.x", "Left, right", -100, 100), num("mask.y", "Up, down", -100, 100), num("mask.r", "Turn", -180, 180, "\xB0"), num("mask.feather", "Soft edge", 0, 100, "%"), field("Swap inside and outside", toggle(c.mask?.inv, (v) => setAll((x) => {
+        mk !== "none" && [num2("mask.w", "Width", 1, 200, "%"), num2("mask.h", "Height", 1, 200, "%"), num2("mask.x", "Left, right", -100, 100), num2("mask.y", "Up, down", -100, 100), num2("mask.r", "Turn", -180, 180, "\xB0"), num2("mask.feather", "Soft edge", 0, 100, "%"), field("Swap inside and outside", toggle(c.mask?.inv, (v) => setAll((x) => {
           x.mask.inv = v;
         }, false)))],
         c.type === "video" && [head("Fix the picture"), h("div.row.wrap", null, btn("Steady shaky video", () => E3.swapFile(c, "stabilise", { smooth: 24 }, "Steadying").then(draw), { small: true, icon: "Anchor" }), btn("Remove grain", () => E3.swapFile(c, "cleanvideo", {}, "Removing grain").then(draw), { small: true, icon: "Droplet" }), btn("Bigger and sharper", () => {
@@ -47851,9 +47851,9 @@ function makeInspector(E3, root) {
       ];
     },
     text: (c) => {
-      const s2 = c.text, T = (k, v, done = true) => {
+      const s2 = c.text, T = (k, v, done2 = true) => {
         for (const x of E3.selected()) if (x.type === "text") x.text[k] = v;
-        done ? E3.commit() : E3.live();
+        done2 ? E3.commit() : E3.live();
       }, ta = h("textarea.input", { rows: 3, value: c.words ? c.words.map((w) => w.w).join(" ") : s2.text, spellcheck: true, ariaLabel: "Text", onKeydown: (e) => e.stopPropagation(), onInput: () => {
         if (c.words) {
           const w = ta.value.trim().split(/\s+/).filter(Boolean);
@@ -48723,9 +48723,14 @@ function tweak(r0, q2) {
         const s2 = { ...K2.capStyle(k) };
         if (q2.capSize && q2.capSize !== 100) s2.size = +(s2.size * q2.capSize / 100).toFixed(2);
         if (q2.capColor && q2.capColor !== "auto") {
-          if (s2.mode === "box") s2.hotBox = q2.capColor;
-          else if (s2.mode && s2.mode !== "none" && s2.mode !== "reveal") s2.hot = q2.capColor;
-          else s2.color = q2.capColor;
+          if (s2.mode === "box") s2[q2.capFull ? "color" : "hotBox"] = q2.capColor;
+          else if (s2.mode && s2.mode !== "none" && s2.mode !== "reveal") {
+            s2.hot = q2.capColor;
+            if (q2.capFull) {
+              s2.color = q2.capColor;
+              s2.hot = q2.capColor.toLowerCase() === "#ffffff" ? "#ffe000" : "#ffffff";
+            }
+          } else s2.color = q2.capColor;
         }
         return s2;
       },
@@ -48749,7 +48754,7 @@ var init_recipe = __esm({
     init_ui();
     init_text();
     init_fonts();
-    Q0 = { mode: "one", len: 60, count: 5, each: 25, ratio: "9:16", frame: "fill", focus: 0, fps: "auto", theme: "auto", captions: true, capStyle: "auto", capSize: 100, capPos: "auto", capColor: "auto", music: true, song: "auto", songFile: "", songName: "", musicVol: 0, gameVol: 100, sfx: true, join: "auto", look: "auto", pace: "auto", zooms: true, slow: true, slowAll: false, punch: 100, title: false, titleText: "", ending: "", voice: false, voiceBy: "auto", keep: "auto", piece: 0, order: "time", hook: false, skipA: 0, skipB: 0, avoid: "", speech: true, seePics: false, cut: true, done: "edit" };
+    Q0 = { mode: "one", len: 60, count: 5, each: 25, ratio: "9:16", frame: "fill", focus: 0, fps: "auto", theme: "auto", captions: true, capStyle: "auto", capSize: 100, capPos: "auto", capColor: "auto", capFull: false, music: true, song: "auto", songFile: "", songName: "", musicVol: 0, gameVol: 100, sfx: true, join: "auto", look: "auto", pace: "auto", zooms: true, slow: true, slowAll: false, punch: 100, title: false, titleText: "", ending: "", voice: false, voiceBy: "auto", keep: "auto", piece: 0, order: "time", hook: false, skipA: 0, skipB: 0, avoid: "", speech: true, seePics: false, cut: true, done: "edit" };
     JOINS = { auto: ["Match the style"], none: ["Straight cuts", []], fade: ["Soft fades", ["fade", "blur"]], whip: ["Whips and swipes", ["whipl", "whipu", "slide"]], zoom: ["Zooms", ["zoom", "zoomout"]], glitch: ["Glitches", ["glitch", "rgb", "pixel"]], flash: ["Flashes", ["flash", "white", "burn"]], dark: ["Through black", ["black", "ink", "barn"]] };
     PACES = { auto: "Match the style", slow: "Slower", fast: "Faster", wild: "Very fast" };
     POS = { auto: "Usual place", top: "Top", mid: "Middle", low: "Bottom" };
@@ -51629,6 +51634,557 @@ var init_browser = __esm({
   }
 });
 
+// src/shared/ask.js
+function understand(text) {
+  let t = ` ${String(text || "").replace(/[’]/g, "'").replace(/\s+/g, " ")} `;
+  const o = { avoid: "", skipSounds: [], len: 0, count: 0, first: 0, last: 0, only: false, order: "", hook: false, notes: [] }, take = (re, fn) => {
+    t = t.replace(re, (...m) => {
+      const r = fn(...m);
+      return r === false ? m[0] : r ?? " ";
+    });
+  };
+  const span = (s2) => s2 >= 60 ? `${+(s2 / 60).toFixed(1)} ${s2 === 60 ? "minute" : "minutes"}` : `${s2} seconds`;
+  take(new RegExp(`\\b(?:only |just )?(?:from |in |during |use |using )?(?:the )?(first|last|final) ${N}[ -]?${U}`, "gi"), (m, w, n3, u) => {
+    const s2 = secs(n3.toLowerCase(), u.toLowerCase());
+    if (!(s2 >= 5)) return false;
+    if (/first/i.test(w)) o.first = s2;
+    else o.last = s2;
+    o.notes.push(`from the ${/first/i.test(w) ? "first" : "last"} ${span(s2)}`);
+  });
+  take(new RegExp(`\\bskip (?:the )?(?:first|start|beginning|lobby)(?: ${N}[ -]?${U})?`, "gi"), (m, n3, u) => {
+    o.skip = n3 ? secs(n3.toLowerCase(), u.toLowerCase()) : 60;
+    o.notes.push(`skipping the first ${span(o.skip)}`);
+  });
+  const parts = [];
+  take(/(?:\b(?:without|leave out|except(?: for)?|but not|not|no|skip|avoid|exclude|don'?t (?:show|use|include|want|add|have|put in)|do not (?:show|use|include|want|add))\b)\s+((?:any |the |my |when i |me |parts? (?:where|with) |moments? (?:where|with) |bits? (?:where|with) )*)([^,.;!?]+?)(?=\s+(?:and|but|with|then|in|for|at|on|from)\s|[,.;!?]|\s*$)/gi, (m, pre, what) => {
+    const w = what.trim().toLowerCase().replace(/^(friends?|guy|girl|name|kid) (?=\w)/, "");
+    if (!w || EDIT.test(w) || /^(just|only|too|so|that|sure|idea|way|scope)\b/.test(w) || w.split(" ").length > 5) return false;
+    parts.push(w.replace(/^(i|we|they|he|she|someone|people|there is|there are|is|are)\s+(say|said|talk about|mention)?\s*/, ""));
+  });
+  if (parts.length) {
+    const words = [];
+    for (const p of parts) {
+      const s2 = SOUNDS.filter((x) => x[0].test(p));
+      o.skipSounds.push(...s2.map((x) => x[1]));
+      words.push(p);
+    }
+    o.avoid = words.join(", ");
+    o.notes.push(`leaving out ${words.join(" and ")}`);
+  }
+  take(new RegExp(`\\b(?:top |best |my best |my top |make |give me |use |pick )?${N} (?:of (?:my|the) )?(?:(best|top|biggest|funniest|craziest|coolest|most \\w+|short|quick|good|great) )?(clips?|moments?|parts?|scenes?|bits?|highlights?|kills?|elims?|eliminations?|wins?|fails?|plays?|deaths?|goals?)\\b`, "gi"), (m, n3, adj, what) => {
+    const k = num(n3.toLowerCase());
+    if (!(k >= 1 && k <= 40) || n3.toLowerCase() === "a" || k % 1) return false;
+    o.count = k;
+    o.notes.push(`${k} ${k === 1 ? "moment" : "moments"}`);
+    return ` ${adj || "best"} ${/clip|moment|part|scene|bit|highlight|play/i.test(what) ? "" : what} `;
+  });
+  if (!o.count) take(/\btop (\d+)\b/gi, (m, n3) => {
+    if (+n3 < 1 || +n3 > 40) return false;
+    o.count = +n3;
+    o.notes.push(`${n3} moments`);
+  });
+  take(new RegExp(`\\b(?:about |around |under |max(?:imum)? |up to |at most |make it |keep it )?${N}[ -]?(?:to[ -]\\d+[ -]?)?${U}(?: long| video| edit| montage)?`, "gi"), (m, n3, u) => {
+    const s2 = secs(n3.toLowerCase(), u.toLowerCase());
+    if (!(s2 >= 3 && s2 <= 3600) || n3.toLowerCase() === "a" && !/min/i.test(u)) return false;
+    o.len = s2;
+    return " ";
+  });
+  if (/\b(only|just|nothing but)\b|\b(?:the|that) (?:part|moment|bit|clip|scene) (?:where|when|with|about|of)\b/i.test(t)) o.only = true;
+  if (/\b(best (?:one |part |moment |clip )?first|start with the best)\b/i.test(t)) {
+    o.order = "best";
+    o.notes.push("best one first");
+  } else if (/\b(build(?:s|ing)? up|save the best (?:for|until|till) last|best (?:one |part )?(?:last|at the end)|end with the best|countdown)\b/i.test(t)) {
+    o.order = "build";
+    o.notes.push("best one last");
+  }
+  if (/\b(teaser|hook)\b/i.test(t)) o.hook = true;
+  o.want = t.replace(/\s+/g, " ").replace(/\s+([,.])/g, "$1").replace(/([,.])(?:\s*[,.])+/g, "$1").replace(/^[\s,.]+|[\s,.]+$/g, "");
+  return o;
+}
+function changes(text, q2, now = {}) {
+  const t = ` ${String(text || "").toLowerCase().replace(/[’]/g, "'")} `, set2 = {}, did = [], out2 = { set: set2, did, drop: [], len: 0, fresh: false, tune: false }, put = (k, v, d) => {
+    set2[k] = v;
+    did.push(d);
+  }, has = (re) => re.test(t), much = has(/\b(a lot|much|way|very|super|really|far)\b/) ? 1.6 : has(/\b(a bit|bit|little|slightly|a touch)\b/) ? 0.5 : 1, len = now.len || q2.len || 30, NEG = "(?:no|without|remove|take out|delete|turn off|drop|get rid of|kill|don'?t (?:use|want|have)|lose|hide)(?: the| all| any| my)*", neg = (w) => has(new RegExp(`\\b${NEG} (?:\\w+ )?(?:${w})`)) || has(new RegExp(`\\b(?:${w}) off\\b`));
+  const L3 = new RegExp(`\\b${N}[ -]?${U}`).exec(t.replace(/\b(first|last|final) \S+ ?(s|sec|m|min)\w*/g, ""));
+  const sh = has(/\bshorter|too long|shorten|trim it|cut it down/), lo = has(/\blonger|too short|extend|make it long/);
+  if (L3 && !/ (first|last)/.test(t.slice(0, L3.index + 1)) && secs(L3[1], L3[2]) >= 3) {
+    const s2 = secs(L3[1], L3[2]);
+    out2.len = sh && has(/shorter/) && has(/\bby\b|\d+\s*\w+ shorter/) ? Math.max(5, len - s2) : lo && has(/\bby\b|\d+\s*\w+ longer/) ? len + s2 : s2;
+    did.push(`${Math.round(out2.len)} seconds`);
+  } else if (sh) {
+    out2.len = Math.max(5, len * (1 - 0.3 * Math.min(1.7, much)));
+    did.push("shorter");
+  } else if (lo) {
+    out2.len = len * (1 + 0.45 * much);
+    did.push("longer");
+  }
+  const ORD = { first: 0, second: 1, third: 2, fourth: 3, fifth: 4, sixth: 5, seventh: 6, eighth: 7 };
+  for (const m of t.matchAll(/\b(?:remove|delete|drop|take out|cut|lose|without|skip|get rid of) (?:the )?(first|second|third|fourth|fifth|sixth|seventh|eighth|last|\d+(?:st|nd|rd|th)?)(?: (\d+|two|three|four))? ?(clips?|moments?|parts?|scenes?|ones?)\b/g)) {
+    const k = m[2] ? NUM[m[2]] || +m[2] : 1, n3 = now.n || 0;
+    if (m[1] === "last") for (let i = 0; i < k; i++) out2.drop.push(n3 - 1 - i);
+    else {
+      const a = ORD[m[1]] ?? parseInt(m[1]) - 1;
+      for (let i = 0; i < k; i++) out2.drop.push(a + i);
+    }
+  }
+  for (const m of t.matchAll(/\b(?:remove|delete|drop|take out|cut|lose) (?:clip|moment|part|number|scene) (\d+)\b/g)) out2.drop.push(+m[1] - 1);
+  out2.drop = [...new Set(out2.drop)].filter((i) => i >= 0 && (!now.n || i < now.n));
+  if (out2.drop.length) did.push(out2.drop.length === 1 ? `without moment ${out2.drop[0] + 1}` : `without ${out2.drop.length} moments`);
+  if (has(/\b(other|different|new|another set of|swap the) (moments?|clips?|parts?|scenes?)\b|\btry again\b|\bdifferent (one|video)\b/)) {
+    out2.fresh = true;
+    did.push("other moments");
+  }
+  if (has(/\bbest (one |part |clip |moment )?first\b|start with the best/)) {
+    put("order", "best", "best one first");
+  } else if (has(/best (one |part |clip |moment )?(last|at the end)|build up|end with the best|countdown/)) put("order", "build", "best one last");
+  else if (has(/\b(in order|as (it|they) happened|normal order)\b/)) put("order", "time", "in the order they happened");
+  if (neg("teaser|hook")) put("hook", false, "no teaser");
+  else if (has(/\b(teaser|hook)\b/)) put("hook", true, "a teaser first");
+  const P2 = ["slow", "auto", "fast", "wild"], at3 = P2.indexOf(q2.pace || "auto"), slowmo = /slow(er)?[ -]?mo(tion)?|slo-?mo/;
+  if (has(/\bfaster|quicker|more (hype|energy|intense)|snappier|more cuts|faster cuts|too slow|speed (it )?up/)) put("pace", P2[Math.min(3, at3 + (much > 1 ? 2 : 1))], "faster cuts");
+  else if (has(/\bslower\b(?!.?mo)|calmer|less cuts|fewer cuts|too fast|slow (it )?down/)) put("pace", P2[Math.max(0, at3 - 1)], "slower cuts");
+  if (neg("slow(?:er)?[ -]?mo(?:tion)?|slo-?mo")) put("slow", false, "no slow motion");
+  else if (has(slowmo)) {
+    set2.slow = true;
+    put("slowAll", true, "slow motion");
+  }
+  if (neg("zooms?|zooming")) put("zooms", false, "no zooms");
+  else if (has(/(more|bigger|stronger|harder|add|with) (\w+ )?(zooms?|punch)/)) {
+    set2.zooms = true;
+    put("punch", cl2((q2.punch ?? 100) + 60 * much, 20, 250), "stronger zooms");
+  } else if (has(/(less|smaller|softer|fewer|weaker) (\w+ )?zoom/)) put("punch", cl2((q2.punch ?? 100) - 40 * much, 20, 250), "softer zooms");
+  const cap2 = /captions?|subtitles?|subs\b|\btext\b|\bwords\b/;
+  if (neg("captions?|subtitles?|subs|text")) put("captions", false, "no captions");
+  else if (has(cap2)) {
+    const n0 = did.length;
+    if (has(/(bigger|larger|huge|big)\b/)) put("capSize", cl2((q2.capSize || 100) + 25 * much, 50, 180), "bigger captions");
+    else if (has(/(smaller|tiny|small)\b/)) put("capSize", cl2((q2.capSize || 100) - 20 * much, 50, 180), "smaller captions");
+    const c = Object.keys(COLORS2).find((k) => new RegExp(`\\b${k}\\b`).test(t) && !new RegExp(`black (and|&|n) ${k}`).test(t));
+    if (c) {
+      set2.capFull = true;
+      put("capColor", COLORS2[c], `${c} captions`);
+    }
+    if (has(/\b(higher|at the top|on top|top)\b/)) put("capPos", "top", "captions at the top");
+    else if (has(/\b(middle|center|centre)\b/)) put("capPos", "mid", "captions in the middle");
+    else if (has(/\b(lower|bottom)\b/)) put("capPos", "low", "captions at the bottom");
+    const s2 = Object.entries(PICK.find((p) => p[0] === "caps")[1]).find(([k, re]) => re.test(t) && !(k === "big" || c && (k === "pop" || k === "green")));
+    if (s2) put("capStyle", s2[0], "another caption style");
+    if (did.length > n0) set2.captions = true;
+    else if (has(/\b(add|with|turn on|want|put)\b/)) put("captions", true, "captions");
+  }
+  const mus = has(/\bmusic|\bsong|\btune|\bbeat\b|\btrack\b/), g2 = Object.keys(MUSIC).find((k) => new RegExp(`\\b${k.replace("-", "\\-")}\\b`).test(t)), game = has(/\b(game|voice|my voice|video|talking|mic|clip) (sound|audio|volume)?\s?(is |are )?(too )?(louder|quieter|loud|quiet)|(louder|quieter|turn (up|down)) (the |my )?(game|voice|video|talking|mic)/);
+  if (neg("music|songs?")) put("music", false, "no music");
+  else if (mus || g2 && has(/phonk|trap|house|edm|dnb|lo-?fi|synth/)) {
+    set2.music = true;
+    if (has(/\b(quieter|lower|too loud|turn (it |the music )?down|less loud|softer)\b/)) put("musicVol", cl2((q2.musicVol || now.musicVol || 55) - 22 * much, 5, 100), "quieter music");
+    else if (has(/\b(louder|too quiet|turn (it |the music )?up)\b/)) put("musicVol", cl2((q2.musicVol || now.musicVol || 55) + 22 * much, 5, 100), "louder music");
+    if (g2) put("song", MUSIC[g2], `${g2} music`);
+    else if (has(/\b(other|different|another|new|change)\b/)) {
+      out2.tune = true;
+      did.push("other music");
+    }
+    if (!did.some((d) => /music/.test(d))) did.push("music");
+  }
+  if (game && !mus) {
+    const up = has(/louder|too quiet|turn up/);
+    put("gameVol", cl2((q2.gameVol ?? 100) + (up ? 35 : -35) * much, 0, 200), up ? "your sound louder" : "your sound quieter");
+  }
+  if (neg("sound effects?|sfx|whoosh\\w*")) put("sfx", false, "no sound effects");
+  else if (has(/\b(add|more|with) (sound effects?|sfx)/)) put("sfx", true, "sound effects");
+  if (neg("transitions?") || has(/hard cuts|straight cuts/)) put("join", "none", "straight cuts");
+  else if (has(/transitions?|between (the )?(clips|moments)/) || has(/\b(glitch(y|ier)?|whips?|flash(es|ier|y)?)\b/)) {
+    const j = JOIN.find((x) => x[0].test(t));
+    if (j) put("join", j[1], `${j[1] === "dark" ? "black" : j[1]} joins`);
+  }
+  if (neg("filters?|colou?rs?|looks?") || has(/normal colou?rs|original colou?rs/)) put("look", "none", "normal colours");
+  else {
+    const f = Object.entries(PICK.find((p) => p[0] === "filter")[1]).find(([, re]) => re.test(t));
+    if (f) put("look", f[0], "other colours");
+    else if (has(/more colou?r|brighter/)) put("look", has(/brighter/) ? "bright" : "vivid", has(/brighter/) ? "brighter" : "stronger colours");
+  }
+  if (neg("title|intro text")) put("title", false, "no title");
+  else {
+    const m = /\b(?:title|called)(?: it| to| should be| saying| that says)? ["']([^"']{2,60})["']/.exec(String(text));
+    if (m) {
+      set2.title = true;
+      put("titleText", m[1], `the title \u201C${m[1]}\u201D`);
+    }
+  }
+  const th = /\b(?:make it|more|as an?|in|like an?|turn it into an?|style)\b[^,.]*?\b(funny|meme|cinematic|epic|chill|calm|retro|vhs|horror|scary|creepy|sporty?|arcade|vlog|hype|phonk|drift|dark|black and white|movie|clean)\b/.exec(t);
+  if (th && !(mus && g2) && !has(cap2)) {
+    const k = Object.keys(THEMES).find((k2) => new RegExp(`\\b${th[1].split(" ")[0]}`).test(k2 + " " + THEMES[k2].words));
+    if (k && k !== q2.theme && !(k === "mono" && set2.look)) put("theme", k, `the ${THEMES[k].name} style`);
+  }
+  return out2;
+}
+var NUM, N, num, secs, U, cl2, EDIT, SOUNDS, COLORS2, MUSIC, JOIN;
+var init_ask = __esm({
+  "src/shared/ask.js"() {
+    init_themes();
+    NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20, thirty: 30 };
+    N = `(\\d+(?:\\.\\d+)?|${Object.keys(NUM).join("|")}|a|half a)`;
+    num = (s2) => NUM[s2] ?? (s2 === "a" ? 1 : s2 === "half a" ? 0.5 : +s2);
+    secs = (n3, u) => num(n3) * (/^h/.test(u) ? 3600 : /^m/.test(u) ? 60 : 1);
+    U = "(h|hours?|hrs?|m|min|mins|minutes?|s|sec|secs|seconds?)\\b";
+    cl2 = (v, a, b) => Math.max(a, Math.min(b, v));
+    EDIT = /^(any |the |my )*(big |more )?(music|songs?|captions?|subtitles?|texts?|words on|transitions?|zooms?|zooming|slow|slo-?mo|effects?|sound effects?|filters?|colou?rs?|titles?|voice|voiceover|cuts|joins|shak\w*|flash\w*|glitch\w*|intro|outro|teaser|ending|silence|pauses?|matter|more than|less than|longer|shorter)\b/;
+    SOUNDS = [[/scream|yell|shout|loud|rag(e|ing)/, /Scream|Shout/], [/gun|shoot|shot/, /Gun/], [/laugh/, /Laugh/], [/explo/, /explosion/i], [/cry/, /Cry/]];
+    COLORS2 = { yellow: "#ffe000", red: "#ff3b30", green: "#34e36b", blue: "#3da5ff", pink: "#ff5fb7", purple: "#a66bff", orange: "#ff9500", white: "#ffffff", cyan: "#2ce5ff", gold: "#ffcc33", lime: "#b6ff2e" };
+    MUSIC = { phonk: "phonk", trap: "trap", house: "house", edm: "house", "drum and bass": "dnb", dnb: "dnb", lofi: "lofi", "lo-fi": "lofi", cinematic: "cinematic", epic: "epic", synthwave: "synthwave", synth: "synthwave", arcade: "arcade", "8-bit": "arcade", "8 bit": "arcade", horror: "horror", scary: "horror", happy: "happy", chill: "chill", calm: "chill", hype: "hype" };
+    JOIN = [[/glitch/, "glitch"], [/whip|swipe/, "whip"], [/flash/, "flash"], [/fade|smooth|soft/, "fade"], [/zoom/, "zoom"], [/black/, "dark"]];
+  }
+});
+
+// src/shared/score.js
+function learn(taste, kept2, out2) {
+  const t = { ...taste }, a = kept2.filter((p) => p.feel), b = out2.filter((p) => p.feel);
+  if (!a.length || !b.length) return t;
+  const mean = (l, k) => l.reduce((s2, p) => s2 + Math.min(1, p.feel[k] || 0), 0) / l.length, step = Math.min(1, (a.length + b.length) / 8);
+  for (const k of ["loud", "sud", "motion", "hype", "fight"]) {
+    const d = mean(a, k) - mean(b, k);
+    if (Math.abs(d) > 0.12) t[k] = +cl3((t[k] ?? 1) * (1 + 0.3 * step * d), 0.4, 1.8).toFixed(3);
+  }
+  const share = (l, n3) => l.filter((p) => p.feel.tag === n3).length / l.length;
+  for (const n3 of new Set([...a, ...b].map((p) => p.feel.tag).filter(Boolean))) {
+    const d = share(a, n3) - share(b, n3);
+    if (Math.abs(d) > 0.12) t[n3] = +cl3((t[n3] ?? 1) * (1 + 0.4 * step * d), 0.4, 1.8).toFixed(3);
+  }
+  t.n = (t.n || 0) + b.length + a.length;
+  return t;
+}
+function tasteText(t = {}) {
+  const l = Object.entries(t).filter(([k, v]) => LIKE[k] && Math.abs(v - 1) > 0.05).sort((a, b) => Math.abs(b[1] - 1) - Math.abs(a[1] - 1)), up = l.filter((x) => x[1] > 1).slice(0, 3).map((x) => LIKE[x[0]]), down = l.filter((x) => x[1] < 1).slice(0, 3).map((x) => LIKE[x[0]]);
+  return [up.length && `more ${up.join(", ")}`, down.length && `less ${down.join(", ")}`].filter(Boolean).join("; ");
+}
+function talking(x, gap = 0.65, ums = true) {
+  const all = (x.d.words || []).filter((q2) => q2.t >= x.from && q2.t < x.to), w = ums ? all.filter((q2, i) => !UM.test(q2.w) && !(i && all[i - 1].w.toLowerCase().replace(/\W/g, "") === q2.w.toLowerCase().replace(/\W/g, "") && /^(i|the|a|and|to|we|it|is|so|but|you)$/i.test(q2.w.replace(/\W/g, "")))) : all, skip2 = ums ? all.filter((q2) => !w.includes(q2)) : [], out2 = [];
+  for (const q2 of w) {
+    const l = out2.at(-1);
+    if (l && q2.t - l.out < gap && !skip2.some((k) => k.t >= l.out - 0.02 && k.t < q2.t)) l.out = q2.t + q2.d;
+    else out2.push({ in: q2.t, out: q2.t + q2.d });
+  }
+  return out2.map((p) => {
+    const a = Math.max(x.from, p.in - 0.12), b = Math.min(x.to, p.out + 0.18), k0 = skip2.findLast((k) => k.t < p.in), k1 = skip2.find((k) => k.t >= p.out - 0.02);
+    return { in: k0 ? Math.max(a, Math.min(p.in, k0.t + k0.d)) : a, out: k1 ? Math.min(b, Math.max(p.out, k1.t)) : b };
+  }).filter((p) => p.out - p.in > 0.25);
+}
+var cl3, STOP, LIKE, UM;
+var init_score = __esm({
+  "src/shared/score.js"() {
+    cl3 = (v, a, b) => Math.max(a, Math.min(b, v));
+    STOP = new Set("a an the and or of to in on at for with from my me i we our you your it its is are be was were this that these those make made video clip clips best part parts moment moments about into want like some all any more most very really edit edited cool good great nice short long montage style theme fast slow music caption captions text zoom zooms transition transitions effect effects cuts cut black white please put add only just when where which who how what do does".split(" "));
+    LIKE = { loud: "loud moments", sud: "sudden moments", motion: "fast movement", hype: "excited talking", fight: "won fights", Laughter: "laughter", Screaming: "screams", Shouting: "shouting", Cheering: "cheering", Gunfire: "gunfire", "An explosion": "explosions", "A gasp": "gasps", Crying: "crying", Applause: "applause", Crowd: "crowds" };
+    UM = /^(u+m+|u+h+|e+r+m*|h+m+|m+h*m+|a+h+)[,.!?]*$/i;
+  }
+});
+
+// src/renderer/mediafor.js
+async function bake(f, op, o, label2) {
+  const id = uid(), pr = progress(label2 || "Working", () => call("media:cancel", id)), off = mc.on("bake", (d) => {
+    if (d.id === id) pr.set(d.p);
+  });
+  try {
+    return await call("media:bake", id, f, op, o);
+  } finally {
+    off();
+    pr.done();
+  }
+}
+async function mediaFor(f) {
+  const i = await call("media:info", f);
+  if (!i.kind || !i.w && !i.audioTracks) throw new Error(`"${name(f)}" is not something the editor can open.`);
+  const m = { id: uid(), path: f, name: name(f), kind: i.kind, w: i.w, h: i.h, dur: i.dur, fps: i.fps, hasAudio: i.audioTracks > 0, audioTracks: i.audioTracks, titles: i.audioTitles };
+  if (m.kind === "video" && !await playable(f)) m.play = await bake(f, "proxy", {}, "Converting " + m.name);
+  return m;
+}
+var name, playable;
+var init_mediafor = __esm({
+  "src/renderer/mediafor.js"() {
+    init_ui();
+    name = (f) => f.split(/[\\/]/).pop().replace(/\.\w+$/, "");
+    playable = (f) => new Promise((r) => {
+      const v = document.createElement("video");
+      v.muted = true;
+      v.preload = "auto";
+      const end2 = (ok) => {
+        clearTimeout(t);
+        v.removeAttribute("src");
+        v.load();
+        r(ok);
+      }, t = setTimeout(() => end2(false), 6e3);
+      v.onloadeddata = () => end2(v.videoWidth > 0);
+      v.onerror = () => end2(false);
+      v.src = media(f);
+    });
+  }
+});
+
+// src/renderer/compose.js
+function styleOf(q2) {
+  const want = understand(q2.want).want;
+  if (q2.theme === "auto") return interpret(want, "hype");
+  const a = interpret(want, q2.theme), b = THEMES[a.theme], over = {};
+  for (const k of Object.keys(a)) if (k !== "theme" && JSON.stringify(a[k]) !== JSON.stringify(b[k])) over[k] = a[k];
+  return { ...THEMES[q2.theme], theme: q2.theme, ...over };
+}
+function asked(q2) {
+  const a = understand(q2.want), one = q2.mode === "one";
+  return { ...a, order: q2.order !== "time" ? q2.order : a.order || "time", hook: q2.hook || a.hook, sec: one ? a.len || (a.count ? Math.max(12, a.count * 9) : q2.len) : a.len || q2.each, count: a.count };
+}
+function windows(q2, a) {
+  const l = q2.files.map((f) => ({ file: f.file, track: f.track, from: Math.min(Math.max(q2.skipA || 0, a.skip || 0), f.dur * 0.8), to: f.dur }));
+  l.forEach((x, i) => {
+    const f = q2.files[i];
+    x.to = Math.max(f.dur - (q2.skipB || 0), f.dur * 0.8 > x.from ? x.from + 5 : f.dur);
+  });
+  if (a.first) {
+    let left = a.first;
+    for (const x of l) {
+      x.to = Math.min(x.to, x.from + Math.max(0, left));
+      left -= x.to - x.from;
+    }
+  }
+  if (a.last) {
+    let left = a.last;
+    for (const x of [...l].reverse()) {
+      x.from = Math.max(x.from, x.to - Math.max(0, left));
+      left -= x.to - x.from;
+    }
+  }
+  const some = l.filter((x) => x.to - x.from > 1.5);
+  return some.length ? some : l;
+}
+function inOrder(picks, order, files) {
+  const at3 = (f) => files.findIndex((x) => x.file === f);
+  return [...picks].sort(order === "best" ? (a, b) => b.score - a.score : order === "build" ? (a, b) => a.score - b.score : (a, b) => at3(a.file) - at3(b.file) || a.in - b.in);
+}
+async function findMoments(q2, more = {}) {
+  const r = styleOf(q2), a = asked(q2), one = q2.mode === "one", X2 = tweak(r, q2), count = one ? a.count : a.count || q2.count;
+  const res = await aiRun("ai:find", q2.files.length > 1 ? "Watching your videos" : "Watching your video", { files: windows(q2, a), want: a.want, only: a.only, avoid: [q2.avoid, a.avoid].filter(Boolean).join(", "), wide: !!a.avoid, skipSounds: a.skipSounds.map((x) => x.source), keep: keepOf(q2, r), len: more.len || (one ? askLen(X2.r, a.sec - (a.hook ? 2 : 0), X2.o.slow) : count * a.sec), each: one ? q2.piece : a.sec, count: more.len ? 0 : count || 0, speech: q2.speech, order: one ? "time" : "", narrate: q2.voice && q2.voiceBy === "ai", look: q2.seePics, not: more.not, have: more.have, brain: more.have ? false : void 0 });
+  let l = res.picks.map((p) => ({ ...p, id: uid(), on: true }));
+  if (!one && l.length > count) l = [...l].sort((x, y) => y.score - x.score).slice(0, count);
+  if (one && a.order !== "time") l = inOrder(l, a.order, q2.files);
+  if (q2.voice && q2.voiceBy === "mine") {
+    const w = q2.lines.split("\n").map((x) => x.trim()).filter(Boolean), n3 = l.length;
+    l.forEach((p, i) => {
+      p.say = w.length <= n3 ? w[i] || "" : w.slice(Math.round(i * w.length / n3), Math.round((i + 1) * w.length / n3)).join(" ");
+    });
+  } else if (q2.voice && q2.voiceBy === "auto") {
+    const w = simpleLines(l);
+    l.forEach((p, i) => {
+      p.say = w[i];
+    });
+  }
+  return { picks: l, heading: res.title || "", about: res.description || "", note: res.note };
+}
+function learnFrom(picks) {
+  const kept2 = picks.filter((p) => p.on), out2 = picks.filter((p) => !p.on && !seen.has(p));
+  if (!kept2.length || !out2.length) return;
+  out2.forEach((p) => seen.add(p));
+  return patch({ ai: { taste: learn(S.settings.ai.taste, kept2, out2) } });
+}
+async function compose(q2, picks, name2) {
+  q2.seed ||= 1 + Math.floor(Math.random() * 40);
+  const r0 = styleOf(q2), a0 = asked(q2), X2 = tweak(r0, q2), r = X2.r, rt = RATIOS.find((x) => x[0] === q2.ratio), files = [...new Set(picks.map((p) => p.file))], fps = q2.fps !== "auto" ? q2.fps : q2.files.some((f) => f.fps >= 50) ? 60 : 30, P2 = newProject({ name: name2, w: rt[1], h: rt[2], fps, fixed: true }), by = {}, words = {};
+  for (const f of files) {
+    const m = await mediaFor(f);
+    by[f] = m;
+    P2.media[m.id] = m;
+    if (q2.speech && m.hasAudio && (q2.captions || r.silence || keepOf(q2, r0) === "all")) words[m.id] = await aiRun("ai:words", "Writing the captions", f, { track: q2.files.find((x) => x.file === f)?.track || 0 });
+  }
+  const K2 = X2.kit(await kit(P2, r)), pieces = [], trackOf2 = (f) => q2.files.find((x) => x.file === f)?.track;
+  if (a0.hook && q2.mode === "one" && picks.length > 1) {
+    const p = [...picks].sort((a2, b) => b.score - a2.score)[0], c = p.peak ?? (p.in + p.out) / 2, a = Math.max(p.in, c - 1.1);
+    pieces.push({ media: by[p.file].id, in: a, out: Math.min(p.out, a + 2), peak: null, hook: true, base: trackOf2(p.file) ? { audioTrack: trackOf2(p.file) } : {} });
+  }
+  for (const p of picks) {
+    const m = by[p.file], z = { media: m.id, in: p.in, out: p.out, peak: p.peak, base: trackOf2(p.file) ? { audioTrack: trackOf2(p.file) } : {} };
+    if (p.say?.trim() && q2.voice) {
+      const s2 = await aiRun("ai:say", "Making the voice", p.say, S.settings.ai.voice, S.settings.ai.voiceSpeed), a = await K2.add(s2.file, "AI voice");
+      z.say = { media: a.id, dur: s2.dur, words: s2.words };
+    }
+    if ((r.silence || q2.keep === "all") && words[m.id]?.length && !z.say) {
+      const l = talking({ d: { words: words[m.id] }, from: p.in, to: p.out });
+      if (l.length) {
+        pieces.push(...l.map((x) => ({ ...z, in: x.in, out: x.out })));
+        continue;
+      }
+    }
+    pieces.push(z);
+  }
+  for (const z of pieces) if (z.base.audioTrack) z.base.audioFile = await call("media:bake", uid(), P2.media[z.media].path, "track", { n: z.base.audioTrack });
+  await assemble(P2, pieces, r, { ...X2.o, capY: X2.y(P2.w, P2.h), cut: true, frame: Math.abs(by[files[0]].w / by[files[0]].h - rt[1] / rt[2]) < 0.02 ? null : q2.ratio === "16:9" ? "blur" : q2.frame, words, seed: q2.seed, title: q2.title ? (q2.titleText.trim() || q2.heading || name2).toUpperCase() : "" }, K2);
+  P2.auto = pieces.filter((z) => !z.hook).map((z, i) => ({ id: uid(), type: "video", media: z.media, track: "v1", in: z.in, dur: z.out - z.in, start: i, ...q2.ratio !== "16:9" && (q2.frame === "fill" ? { fit: "fill" } : { backfill: true }) }));
+  P2.ai = { q: structuredClone(Object.fromEntries(KEYS2.map((k) => [k, q2[k]]))), picks: structuredClone(picks), out: [], theme: r0.theme, musicVol: r.musicVol || 55 };
+  return P2;
+}
+function shorten(picks, sec) {
+  let l = [...picks];
+  const len = () => l.reduce((s2, p) => s2 + p.out - p.in, 0);
+  for (const p of [...picks].sort((a, b) => a.score - b.score)) {
+    if (l.length < 2 || len() - (p.out - p.in) < sec * 0.92) continue;
+    l = l.filter((x) => x !== p);
+  }
+  const k = sec / len();
+  return k > 0.97 ? l : l.map((p) => {
+    const d = p.out - p.in, n3 = Math.max(Math.min(d, 1.6), d * k), c = p.peak > p.in && p.peak < p.out ? p.peak : p.in + d * 0.6, a = Math.max(p.in, Math.min(p.out - n3, c - n3 * 0.62));
+    return { ...p, in: +a.toFixed(3), out: +(a + n3).toFixed(3) };
+  });
+}
+async function redo(P2, g2) {
+  const A2 = structuredClone(P2.ai), q2 = { ...A2.q, ...g2.set };
+  let picks = A2.picks, out2 = A2.out || [], note = "";
+  const length = (l) => l.reduce((s2, p) => s2 + p.out - p.in, 0), key2 = (p) => ({ file: p.file, in: p.in, out: p.out });
+  if (g2.set.theme) q2.keep = A2.q.keep;
+  if (g2.drop.length) {
+    const no = picks.filter((_, i) => g2.drop.includes(i));
+    if (no.length === picks.length) throw new Error("That would leave nothing in the video.");
+    picks = picks.filter((p) => !no.includes(p));
+    out2 = [...out2, ...no];
+    learnFrom([...picks.map((p) => ({ ...p, on: true })), ...no.map((p) => ({ ...p, on: false }))]);
+  }
+  if (g2.fresh) {
+    const r = await findMoments(q2, { len: length(picks), not: [...picks, ...out2].map(key2) });
+    if (!r.picks.length) throw new Error("There are no other good moments in these videos.");
+    if (length(r.picks) < length(picks) * 0.6) note = "There were not enough other moments for the same length.";
+    out2 = [...out2, ...picks];
+    picks = r.picks;
+  }
+  if (g2.len) {
+    const now = duration(P2), want = length(picks) * g2.len / Math.max(1, now);
+    q2.len = Math.round(g2.len);
+    q2.want = q2.want.trim();
+    if (want < length(picks) * 0.97) {
+      const l = shorten(picks, want);
+      out2 = [...out2, ...picks.filter((p) => !l.some((x) => x.id === p.id))];
+      picks = l;
+    } else if (want > length(picks) * 1.03) {
+      const r = await findMoments({ ...q2, voice: q2.voice && q2.voiceBy === "auto" }, { len: Math.max(3, want - length(picks)), have: [...picks, ...out2].map(key2) });
+      if (!r.picks.length) note = "There is nothing good left to add.";
+      picks = inOrder([...picks, ...r.picks], asked(q2).order, q2.files);
+    }
+  }
+  if (g2.set.order) picks = inOrder(picks, g2.set.order, q2.files);
+  if (g2.tune) q2.seed = (q2.seed || 1) % 40 + 7;
+  const N2 = await compose(q2, picks, P2.name);
+  N2.ai.out = out2;
+  return { N: N2, note };
+}
+function putInto(E3, N2) {
+  const P2 = E3.p, main3 = P2.tracks.filter((t) => t.type !== "audio").at(-1)?.id, nm = N2.tracks.filter((t) => t.type !== "audio").at(-1).id, mine = P2.clips.filter((c) => !c.auto && c.track !== main3), own = new Set(mine.map((c) => c.track)), T = P2.tracks.filter((t) => own.has(t.id));
+  let end2 = duration(N2);
+  for (const c of P2.clips.filter((c2) => !c2.auto && c2.track === main3)) {
+    mine.push({ ...c, track: nm, start: end2 });
+    end2 += c.dur;
+  }
+  Object.assign(P2.media, N2.media);
+  P2.clips = [...N2.clips, ...mine];
+  P2.tracks = [...T.filter((t) => t.type !== "audio"), ...N2.tracks, ...T.filter((t) => t.type === "audio")];
+  for (const k of ["w", "h", "fps", "auto", "ai"]) P2[k] = N2[k];
+  E3.sel.clear();
+  E3.tidy();
+  E3.commit();
+  E3.emit("sel");
+  E3.tl.fit();
+  E3.player.seek(0);
+}
+var keepOf, seen, KEYS2;
+var init_compose = __esm({
+  "src/renderer/compose.js"() {
+    init_ui();
+    init_app();
+    init_model();
+    init_themes();
+    init_ask();
+    init_assemble();
+    init_score();
+    init_auto();
+    init_mediafor();
+    init_voices2();
+    init_recipe();
+    keepOf = (q2, r = styleOf(q2)) => q2.keep !== "auto" ? q2.keep : r.keep;
+    seen = /* @__PURE__ */ new WeakSet();
+    KEYS2 = [...Object.keys(Q0), "want", "files", "lines", "heading", "about", "seed"];
+  }
+});
+
+// src/renderer/editor/refine.js
+function refine(E3, body) {
+  const A2 = E3.p.ai, log = done.get(E3) || done.set(E3, []).get(E3);
+  let text = "";
+  const box2 = input("", (v) => {
+    text = v;
+  }, { live: true, area: true, rows: 3, label: "What should change?", placeholder: "Shorter, faster cuts and yellow captions" });
+  box2.id = "change";
+  box2.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      guard(() => run2(text))();
+    }
+  });
+  async function run2(t) {
+    t = String(t || "").trim();
+    if (!t) return say("Type what should change first.");
+    if (busy2) return;
+    const A3 = E3.p.ai, now = { len: duration(E3.p), n: A3.picks.length, musicVol: E3.p.clips.find((c) => c.music)?.vol };
+    const g2 = changes(t, { ...A3.q, theme: A3.theme }, now);
+    if (!g2.did.length) {
+      const info = S.settings.ai.provider !== "builtin" && await call("ai:brain").catch(() => null);
+      const r = info?.ready ? await call("ai:reword", t).catch(() => null) : null;
+      if (r) Object.assign(g2, changes(r, { ...A3.q, theme: A3.theme }, now));
+      if (!g2.did.length) return say("I did not get that one. Try words like shorter, faster, other music, or remove the second moment.");
+    }
+    busy2 = true;
+    const pr = progress("Changing your video");
+    try {
+      const { N: N2, note } = await redo(E3.p, g2);
+      putInto(E3, N2);
+      log.push({ t, did: g2.did.join(", ") });
+      say(`Done: ${g2.did.join(", ")}`, "", { label: "Undo", do: () => {
+        E3.undo();
+        log.pop();
+        E3.emit("ai");
+      } });
+      if (note) say(note);
+    } finally {
+      busy2 = false;
+      pr.done();
+    }
+    E3.emit("ai");
+  }
+  const l = A2.picks.map((p, i) => h("div.srow.pickrow", null, h("b", null, i + 1), h("span", null, p.why, h("small", null, `${(p.out - p.in).toFixed(1)}s`)), btn("", () => run2(`remove moment ${i + 1}`), { icon: "X", small: true, kind: "ghost", tip: "Take this one out", disabled: A2.picks.length < 2 })));
+  fill(
+    body,
+    h("h3", null, "Tell it what to change"),
+    box2,
+    btn("Change it", () => run2(text), { kind: "primary", icon: "WandSparkles" }),
+    h("div.chips.quickc", null, QUICK.map((q2) => h("button", { onClick: guard(() => run2(q2)) }, q2))),
+    log.length > 0 && h("div.clog", null, h("h3", null, "Changed so far"), log.map((x) => h("p.hint", null, icon("Check", 13), " ", x.did))),
+    h("h3", null, `The ${A2.picks.length} ${A2.picks.length === 1 ? "moment" : "moments"} in it`),
+    l,
+    h("p.hint", null, "Things you added yourself stay. Ctrl+Z takes a change back."),
+    btn("Open in AI Edit", async () => {
+      await E3.save();
+      go("ai", { project: E3.p.id, name: E3.p.name });
+    }, { small: true, kind: "ghost" })
+  );
+}
+var QUICK, done, busy2;
+var init_refine = __esm({
+  "src/renderer/editor/refine.js"() {
+    init_ui();
+    init_app();
+    init_model();
+    init_ask();
+    init_compose();
+    init_ui();
+    QUICK = ["Shorter", "Longer", "Faster cuts", "Other moments", "More zooms", "More slow motion", "Different music", "Quieter music", "Bigger captions", "No captions", "Best one first"];
+    done = /* @__PURE__ */ new WeakMap();
+    busy2 = false;
+  }
+});
+
 // src/renderer/editor/panel.js
 function makePanel(E3, root) {
   let tab = "media", lib = [], io, tplTab;
@@ -51637,6 +52193,7 @@ function makePanel(E3, root) {
   const show = (k) => {
     tab = k;
     fill(nav, TABS3.map(([id, t, i]) => h("button", { class: id === tab ? "on" : "", onClick: () => show(id) }, icon(i, 18), t)));
+    nav.querySelector(".on")?.scrollIntoView({ block: "nearest" });
     io?.disconnect();
     tplTab?.off();
     tplTab = null;
@@ -51647,6 +52204,7 @@ function makePanel(E3, root) {
   const P2 = {
     async media() {
       lib = (await call("library:list")).filter((i) => !i.missing);
+      if (tab !== "media") return;
       let q2 = "", kind2 = "all";
       const grid = h("div.mgrid");
       io = new IntersectionObserver((es) => {
@@ -51749,6 +52307,7 @@ function makePanel(E3, root) {
     },
     async sound() {
       const [mus, fx2] = await Promise.all([call("sound:music"), call("sound:sfx")]);
+      if (tab !== "sound") return;
       const au = new Audio();
       let on;
       const hear = (b, get2) => guard(async () => {
@@ -51871,6 +52430,7 @@ function makePanel(E3, root) {
       }), "c3"));
     },
     auto() {
+      if (E3.p.ai) return refine(E3, body);
       fill(body, h("p.hint", null, "AI Edit has its own page now. It can cut, restyle, caption and add music to this project, or make a new video from a long one."), btn("AI edit this project", async () => {
         if (!E3.p.clips.length) return say("Put a video on the timeline first.");
         await E3.save();
@@ -51924,7 +52484,7 @@ function makePanel(E3, root) {
   async function take(stream, mime, ext, run2, ui) {
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12e6, audioBitsPerSecond: 192e3 }), parts = [];
     rec.ondataavailable = (e) => parts.push(e.data);
-    const done = new Promise((r) => {
+    const done2 = new Promise((r) => {
       rec.onstop = r;
     });
     rec.start(500);
@@ -51936,7 +52496,7 @@ function makePanel(E3, root) {
     await ui.stop;
     clearInterval(t);
     rec.stop();
-    await done;
+    await done2;
     stream.getTracks().forEach((x) => x.stop());
     E3.player.pause();
     return { f: await call("rec:save", new Uint8Array(await new Blob(parts).arrayBuffer()), ext), at: at3 };
@@ -51977,6 +52537,21 @@ function makePanel(E3, root) {
   E3.tpl = templates(E3);
   const nav0 = show;
   show("media");
+  E3.showTab = show;
+  let aiSeen = "";
+  const aiNow = () => JSON.stringify(E3.p.ai?.picks || "");
+  E3.on("ai", () => {
+    aiSeen = aiNow();
+    if (tab === "auto") show("auto");
+  });
+  E3.on("edit", () => {
+    if (tab !== "auto" || document.activeElement?.id === "change") return;
+    const n3 = aiNow();
+    if (n3 !== aiSeen) {
+      aiSeen = n3;
+      show("auto");
+    }
+  });
   E3.on("template", () => tplTab?.words());
   E3.on("mine", () => tplTab?.again());
   E3.on("shape", () => {
@@ -52091,6 +52666,7 @@ var init_panel = __esm({
     init_voices2();
     init_browser();
     init_compositor();
+    init_refine();
     TABS3 = [["media", "Media", "FolderOpen"], ["tpl", "Templates", "LayoutTemplate"], ["text", "Text", "Type"], ["caps", "Captions", "Captions"], ["sound", "Sound", "Music"], ["stick", "Shapes", "Shapes"], ["trans", "Joins", "Blend"], ["fx", "Effects", "Sparkles"], ["looks", "Looks", "Palette"], ["auto", "AI edit", "WandSparkles"]];
     tstyle = (s0) => {
       const s2 = { ...TEXT0, ...s0 };
@@ -52101,47 +52677,6 @@ var init_panel = __esm({
     transThumb = (k, out2) => thumbOf("tr" + k, { tr: k }, out2);
     fxThumb = (k, out2) => thumbOf("fx" + k, { fx: [{ id: k, amt: EFFECTS[k].amt, b: EFFECTS[k].b?.[1] }] }, out2);
     lookThumb = (k, out2) => thumbOf("look" + k, { filter: k }, out2);
-  }
-});
-
-// src/renderer/mediafor.js
-async function bake(f, op, o, label2) {
-  const id = uid(), pr = progress(label2 || "Working", () => call("media:cancel", id)), off = mc.on("bake", (d) => {
-    if (d.id === id) pr.set(d.p);
-  });
-  try {
-    return await call("media:bake", id, f, op, o);
-  } finally {
-    off();
-    pr.done();
-  }
-}
-async function mediaFor(f) {
-  const i = await call("media:info", f);
-  if (!i.kind || !i.w && !i.audioTracks) throw new Error(`"${name(f)}" is not something the editor can open.`);
-  const m = { id: uid(), path: f, name: name(f), kind: i.kind, w: i.w, h: i.h, dur: i.dur, fps: i.fps, hasAudio: i.audioTracks > 0, audioTracks: i.audioTracks, titles: i.audioTitles };
-  if (m.kind === "video" && !await playable(f)) m.play = await bake(f, "proxy", {}, "Converting " + m.name);
-  return m;
-}
-var name, playable;
-var init_mediafor = __esm({
-  "src/renderer/mediafor.js"() {
-    init_ui();
-    name = (f) => f.split(/[\\/]/).pop().replace(/\.\w+$/, "");
-    playable = (f) => new Promise((r) => {
-      const v = document.createElement("video");
-      v.muted = true;
-      v.preload = "auto";
-      const end2 = (ok) => {
-        clearTimeout(t);
-        v.removeAttribute("src");
-        v.load();
-        r(ok);
-      }, t = setTimeout(() => end2(false), 6e3);
-      v.onloadeddata = () => end2(v.videoWidth > 0);
-      v.onerror = () => end2(false);
-      v.src = media(f);
-    });
   }
 });
 
@@ -52543,13 +53078,13 @@ async function editorPage(root, arg = {}) {
     E3.commit();
     say("Look pasted");
   };
-  E3.setProp = (p, v, done, list = E3.selected()) => {
+  E3.setProp = (p, v, done2, list = E3.selected()) => {
     for (const c of list) {
       const lt = clamp(E3.player.t - c.start, 0, c.dur);
       if (c.kf?.[p]) setKey(c, p, lt, v);
       else set(c, p, v);
     }
-    done ? E3.commit() : E3.live();
+    done2 ? E3.commit() : E3.live();
   };
   E3.setSpeed = (c, v, curve) => {
     const len = srcLen(c), an = E3.anchors();
@@ -52895,6 +53430,7 @@ async function editorPage(root, arg = {}) {
   if (arg.add?.length) await E3.add(arg.add, { at: duration(P2) || 0 });
   const miss = Object.values(P2.media).filter((m) => m.missing && P2.clips.some((c) => c.media === m.id));
   if (miss.length) say(`${miss.length} ${miss.length === 1 ? "file is" : "files are"} missing. Click the clip, then Replace file.`, "bad");
+  if (arg.tab) E3.showTab?.(arg.tab);
   if (arg.then) guard(() => arg.then(E3))();
   window.__E = E3;
   const keys = (e) => {
@@ -52942,23 +53478,6 @@ var init_editor = __esm({
   }
 });
 
-// src/shared/score.js
-function talking(x, gap = 0.65) {
-  const w = (x.d.words || []).filter((q2) => q2.t >= x.from && q2.t < x.to), out2 = [];
-  for (const q2 of w) {
-    const l = out2.at(-1);
-    if (l && q2.t - l.out < gap) l.out = q2.t + q2.d;
-    else out2.push({ in: q2.t, out: q2.t + q2.d });
-  }
-  return out2.map((p) => ({ in: Math.max(x.from, p.in - 0.12), out: Math.min(x.to, p.out + 0.18) })).filter((p) => p.out - p.in > 0.25);
-}
-var STOP;
-var init_score = __esm({
-  "src/shared/score.js"() {
-    STOP = new Set("a an the and or of to in on at for with from my me i we our you your it its is are be was were this that these those make made video clip clips best part parts moment moments about into want like some all any more most very really edit edited cool good great nice short long montage style theme fast slow music caption captions text zoom zooms transition transitions effect effects cuts cut black white please put add only just when where which who how what do does".split(" "));
-  }
-});
-
 // src/renderer/ai.js
 async function aiPage(root, arg) {
   if (!kept) {
@@ -52983,15 +53502,7 @@ async function aiPage(root, arg) {
     keep2();
     if (again) draw();
   };
-  const over = () => {
-    const a = interpret(Q.want, Q.theme), b = THEMES[a.theme], o = {};
-    for (const k of Object.keys(a)) if (k !== "theme" && JSON.stringify(a[k]) !== JSON.stringify(b[k])) o[k] = a[k];
-    return o;
-  };
-  const style = () => {
-    const r = interpret(Q.want, Q.theme === "auto" ? "hype" : Q.theme);
-    return Q.theme === "auto" ? r : { ...THEMES[Q.theme], theme: Q.theme, ...over() };
-  }, keepBy = (r) => Q.keep !== "auto" ? Q.keep : r.keep;
+  const style = () => styleOf(Q), learned = () => tasteText(S.settings.ai.taste);
   const canWrite = () => brain.ready && S.settings.ai.provider !== "builtin";
   async function addFiles(l) {
     Q.project = "";
@@ -53087,9 +53598,8 @@ async function aiPage(root, arg) {
   let strip, results, hintEl;
   const hint = () => {
     if (!hintEl) return;
-    const { r, o } = tweak(style(), Q);
-    const said = !Q.project && Q.mode === "one" && /\d+\s*(s\b|sec|min)/.test(Q.want) && r.len, l = [o.music && (Q.song === "file" ? Q.songName : r.music) && "music", r.filter && FILTERS[r.filter]?.[0].toLowerCase() + " colours", o.captions && r.caps && "captions", o.slow && r.curve && "slow motion", Q.voice && !Q.project && "AI voice"].filter(Boolean);
-    hintEl.textContent = `${THEMES[r.theme]?.name || "Your own"} style${l.length ? " with " + l.join(", ") : ", plain cuts"}.${said ? ` About ${said < 100 ? said + " seconds" : Math.round(said / 6) / 10 + " minutes"}, as you wrote.` : ""}`;
+    const { r, o } = tweak(style(), Q), a = asked(Q), said = !Q.project && a.len, l = [o.music && (Q.song === "file" ? Q.songName : r.music) && "music", r.filter && FILTERS[r.filter]?.[0].toLowerCase() + " colours", o.captions && r.caps && "captions", o.slow && r.curve && "slow motion", Q.voice && !Q.project && "AI voice"].filter(Boolean);
+    hintEl.textContent = `${THEMES[r.theme]?.name || "Your own"} style${l.length ? " with " + l.join(", ") : ", plain cuts"}.${said ? ` About ${said < 100 ? said + " seconds" : Math.round(said / 6) / 10 + " minutes"}, as you wrote.` : ""}${!Q.project && a.notes.length ? ` Also: ${a.notes.join(", ")}.` : ""}`;
   };
   function draw() {
     const at3 = root.querySelector(".aiscroll")?.scrollTop || 0, some = Q.files.length || Q.project;
@@ -53175,7 +53685,7 @@ async function aiPage(root, arg) {
     const T = (k, t, hintText, again) => field(t, toggle(Q[k], (v) => {
       set2(k, v, again);
       hint();
-    }, t), hintText), N = { auto: "Match the style" }, L3 = (k, opts2, again) => select(opts2, Q[k], (v) => {
+    }, t), hintText), N2 = { auto: "Match the style" }, L3 = (k, opts2, again) => select(opts2, Q[k], (v) => {
       set2(k, v, again);
       hint();
     }), wide = Q.files.some((f) => f.w / f.h > RATIOS.find((x) => x[0] === Q.ratio)[1] / RATIOS.find((x) => x[0] === Q.ratio)[2] * 1.02), P2 = S.settings.ai.provider;
@@ -53184,13 +53694,13 @@ async function aiPage(root, arg) {
         Q.picks = null;
         set2("mode", v, true);
       })), one && field("Order of the moments", L3("order", [["time", "As they happened"], ["best", "Best first"], ["build", "Build up to the best"]])), one && T("hook", "Start with a teaser", "Two seconds of the best moment, before everything else"), field("When it is done", L3("done", one ? [["edit", "Open it in the editor"], ["save", "Save it to my library"], ["post", "Save it and go to Post"]] : [["save", "Save them to my library"]])), field("Frames per second", segs([["auto", "Same as video"], [30, "30"], [60, "60"]], Q.fps, (v) => set2("fps", v)))),
-      group("style", "Palette", "Style", Q.theme === "auto" ? "From your description" : THEMES[Q.theme].name, h("div.themes.wide", null, [["auto", { name: "Work it out", about: "From what you write above" }], ...Object.entries(THEMES)].map(([k, t]) => h("button", { class: Q.theme === k ? "on" : "", onClick: () => set2("theme", k, true) }, h("b", null, t.name), h("small", null, t.about)))), field("Colours", L3("look", [["auto", N.auto], ["none", "Leave them as they are"], ...Object.entries(FILTERS).map(([k, f]) => [k, f[0]])])), field("Cutting", L3("pace", Object.entries(PACES)), "How quickly it jumps between shots"), field("Joins between moments", L3("join", Object.entries(JOINS).map(([k, v]) => [k, v[0]])))),
+      group("style", "Palette", "Style", Q.theme === "auto" ? "From your description" : THEMES[Q.theme].name, h("div.themes.wide", null, [["auto", { name: "Work it out", about: "From what you write above" }], ...Object.entries(THEMES)].map(([k, t]) => h("button", { class: Q.theme === k ? "on" : "", onClick: () => set2("theme", k, true) }, h("b", null, t.name), h("small", null, t.about)))), field("Colours", L3("look", [["auto", N2.auto], ["none", "Leave them as they are"], ...Object.entries(FILTERS).map(([k, f]) => [k, f[0]])])), field("Cutting", L3("pace", Object.entries(PACES)), "How quickly it jumps between shots"), field("Joins between moments", L3("join", Object.entries(JOINS).map(([k, v]) => [k, v[0]])))),
       !proj && group(
         "pick",
         "BrainCircuit",
         "How it picks",
         { auto: "Match the style", loud: "Big moments", even: "Spread out", all: "Talking" }[Q.keep],
-        field("Look for", L3("keep", [["auto", N.auto], ["loud", "Loud, exciting moments"], ["even", "A bit from everywhere"], ["all", "Talking, with the pauses cut out"]])),
+        field("Look for", L3("keep", [["auto", N2.auto], ["loud", "Loud, exciting moments"], ["even", "A bit from everywhere"], ["all", "Talking, with the pauses cut out"]])),
         one && field("Length of each moment", segs([[0, "Auto"], [4, "Short"], [9, "Medium"], [16, "Long"]], Q.piece, (v) => {
           set2("piece", v);
           Q.picks = null;
@@ -53208,14 +53718,21 @@ async function aiPage(root, arg) {
           Q.picks = null;
         }, { placeholder: "names, address, school" }), "It skips sentences with these words"),
         T("speech", "Listen to what is said", "Needed for captions and for finding things you talk about"),
+        learned() && h("div.brainrow", null, h("span", null, "Learned from what you kept and took out: ", h("b", null, learned())), btn("Forget it", async () => {
+          await patch({ ai: { taste: Object.fromEntries(Object.keys(S.settings.ai.taste).map((k) => [k, k === "n" ? 0 : 1])) } });
+          draw();
+        }, { small: true })),
         h("div.brainrow", null, h("span", null, "Picking with ", h("b", null, P2 === "builtin" ? "the built-in picker" : brain.ready ? S.settings.ai.model : "the built-in picker, until you choose a model")), btn("Change", () => go("settings", "ai"), { small: true })),
         P2 !== "builtin" && brain.ready && T("seePics", "Show the AI pictures too", P2 === "local" ? "Only for models that can see" : "Sends up to 16 small pictures from your video. Costs a little more.")
       ),
-      group("caps", "Captions", "Captions", Q.captions ? Q.capStyle === "auto" ? "On" : CAPTION_STYLES[Q.capStyle][0] : "Off", !Q.captions ? h("p.hint", null, "Captions are off. Turn them on above.") : [field("Size", slider({ min: 50, max: 180, step: 5, value: Q.capSize, def: 100, unit: "%", onDone: (v) => set2("capSize", v) })), field("Place", segs(Object.entries(POS), Q.capPos, (v) => set2("capPos", v))), field("Highlight colour", h("div.row", null, segs([["auto", "Style"], ["own", "Mine"]], Q.capColor === "auto" ? "auto" : "own", (v) => set2("capColor", v === "auto" ? "auto" : "#ffe000", true)), Q.capColor !== "auto" && color(Q.capColor, null, (v) => set2("capColor", v))))]),
+      group("caps", "Captions", "Captions", Q.captions ? Q.capStyle === "auto" ? "On" : CAPTION_STYLES[Q.capStyle][0] : "Off", !Q.captions ? h("p.hint", null, "Captions are off. Turn them on above.") : [field("Size", slider({ min: 50, max: 180, step: 5, value: Q.capSize, def: 100, unit: "%", onDone: (v) => set2("capSize", v) })), field("Place", segs(Object.entries(POS), Q.capPos, (v) => set2("capPos", v))), field("Highlight colour", h("div.row", null, segs([["auto", "Style"], ["own", "Mine"]], Q.capColor === "auto" ? "auto" : "own", (v) => {
+        Q.capFull = false;
+        set2("capColor", v === "auto" ? "auto" : "#ffe000", true);
+      }), Q.capColor !== "auto" && color(Q.capColor, null, (v) => set2("capColor", v))))]),
       !proj && Q.voice && group("voice", "AudioLines", "AI voice", { auto: "Short lines, written for you", mine: "Your own words", ai: "Written by the AI model" }[Q.voiceBy], field("Who writes it", L3("voiceBy", [["auto", "Short simple lines, free"], ["mine", "I write it"], ["ai", canWrite() ? "The AI model writes it" : "The AI model (choose one in Settings first)", !canWrite()]], true), Q.voiceBy === "auto" ? 'A few short lines like "Watch this." You can change each one below after it finds the moments.' : ""), Q.voiceBy === "mine" && input(Q.lines, (v) => {
         Q.lines = v;
       }, { live: true, area: true, rows: 4, label: "What the voice says", placeholder: "One line for each moment.\nThe first line plays over the first moment." }), field("Speed", slider({ min: 0.6, max: 1.6, step: 0.05, value: S.settings.ai.voiceSpeed, def: 1, unit: "\xD7", onDone: (v) => patch({ ai: { voiceSpeed: v } }) }))),
-      group("sound", "Music", "Music and sound", Q.music ? Q.song === "file" ? Q.songName : Q.song === "auto" ? "Music on" : music.find((m) => m[0] === Q.song)?.[1] || "Music on" : "No music", T("music", "Music", "Made by the app, so it is free to use anywhere", true), Q.music && [field("Which music", L3("song", [["auto", N.auto], ...music.map((m) => [m[0], m[1]]), ["file", "My own song"]], true)), Q.song === "file" && field("Song", btn(Q.songName || "Choose a file", async () => {
+      group("sound", "Music", "Music and sound", Q.music ? Q.song === "file" ? Q.songName : Q.song === "auto" ? "Music on" : music.find((m) => m[0] === Q.song)?.[1] || "Music on" : "No music", T("music", "Music", "Made by the app, so it is free to use anywhere", true), Q.music && [field("Which music", L3("song", [["auto", N2.auto], ...music.map((m) => [m[0], m[1]]), ["file", "My own song"]], true)), Q.song === "file" && field("Song", btn(Q.songName || "Choose a file", async () => {
         const f = (await call("pick", "audio", false))[0];
         if (f) {
           Q.songFile = f;
@@ -53258,27 +53775,11 @@ async function aiPage(root, arg) {
       draw();
       say("Going by sound and movement only this time.");
     }
-    const r = style(), one = Q.mode === "one", said = /\d+\s*(s\b|sec|min)/.test(Q.want) && r.len, files = Q.files.map((f) => ({ file: f.file, track: f.track, from: Math.min(Q.skipA, f.dur * 0.8), to: Math.max(f.dur - Q.skipB, f.dur * 0.8 > Q.skipA ? Q.skipA + 5 : f.dur) })), X2 = tweak(r, Q);
-    const res = await aiRun("ai:find", Q.files.length > 1 ? "Watching your videos" : "Watching your video", { files, want: Q.want, avoid: Q.avoid, keep: keepBy(r), len: one ? askLen(X2.r, (said ? r.len : Q.len) - (Q.hook ? 2 : 0), X2.o.slow) : Q.count * Q.each, each: one ? Q.piece : Q.each, count: one ? 0 : Q.count, speech: Q.speech, order: one ? "time" : "", narrate: Q.voice && Q.voiceBy === "ai", look: Q.seePics });
-    let l = res.picks.map((p) => ({ ...p, id: uid(), on: true }));
-    Q.heading = res.title || "";
-    Q.about = res.description || "";
+    const res = await findMoments(Q), l = res.picks;
+    Q.heading = res.heading;
+    Q.about = res.about;
     Q.note = res.note;
-    if (!one && l.length > Q.count) l = [...l].sort((a, b) => b.score - a.score).slice(0, Q.count);
-    if (one && Q.order === "best") l.sort((a, b) => b.score - a.score);
-    if (one && Q.order === "build") l.sort((a, b) => a.score - b.score);
     Q.picks = l;
-    if (Q.voice && Q.voiceBy === "mine") {
-      const w = Q.lines.split("\n").map((x) => x.trim()).filter(Boolean), n3 = l.length;
-      l.forEach((p, i) => {
-        p.say = w.length <= n3 ? w[i] || "" : w.slice(Math.round(i * w.length / n3), Math.round((i + 1) * w.length / n3)).join(" ");
-      });
-    } else if (Q.voice && Q.voiceBy === "auto") {
-      const w = simpleLines(l);
-      l.forEach((p, i) => {
-        p.say = w[i];
-      });
-    }
     if (!l.length) {
       Q.picks = null;
       say("No moments stood out. Try another description, or fewer things to leave out.");
@@ -53331,45 +53832,17 @@ async function aiPage(root, arg) {
     return h("article.moment", { class: p.on ? "" : "off" }, h("div.mv", null, v, play2), h("div.mt", null, h("div.row", null, h("input", { type: "checkbox", checked: p.on, ariaLabel: "Use this moment", onChange: (e) => {
       p.on = e.target.checked;
       drawResults();
-    } }), h("strong", null, p.why), h("span.sp"), btn("", () => mv(-1), { icon: "ArrowUp", small: true, kind: "ghost", tip: "Earlier", disabled: !i }), btn("", () => mv(1), { icon: "ArrowDown", small: true, kind: "ghost", tip: "Later", disabled: i === Q.picks.length - 1 })), h("p.said", null, p.text ? `\u201C${p.text.slice(0, 180)}${p.text.length > 180 ? "\u2026" : ""}\u201D` : "No talking"), h("div.row.wrap", null, len, h("small", null, "Start"), nud("in", -0.5), nud("in", 0.5), h("small", null, "End"), nud("out", -0.5), nud("out", 0.5)), Q.voice && input(p.say || "", (v2) => {
+    }, tip: "Take out what you do not like. It learns from that." }), h("strong", null, p.why), h("span.sp"), btn("", () => mv(-1), { icon: "ArrowUp", small: true, kind: "ghost", tip: "Earlier", disabled: !i }), btn("", () => mv(1), { icon: "ArrowDown", small: true, kind: "ghost", tip: "Later", disabled: i === Q.picks.length - 1 })), h("p.said", null, p.text ? `\u201C${p.text.slice(0, 180)}${p.text.length > 180 ? "\u2026" : ""}\u201D` : "No talking"), h("div.row.wrap", null, len, h("small", null, "Start"), nud("in", -0.5), nud("in", 0.5), h("small", null, "End"), nud("out", -0.5), nud("out", 0.5)), Q.voice && input(p.say || "", (v2) => {
       p.say = v2;
     }, { placeholder: "What the AI voice says over this", live: true })));
   }
   async function build2(picks, name2) {
-    const r0 = style(), X2 = tweak(r0, Q), r = X2.r, rt = RATIOS.find((x) => x[0] === Q.ratio), files = [...new Set(picks.map((p) => p.file))], fps = Q.fps !== "auto" ? Q.fps : Q.files.some((f) => f.fps >= 50) ? 60 : 30, P2 = newProject({ name: name2, w: rt[1], h: rt[2], fps, fixed: true }), by = {}, words = {};
-    for (const f of files) {
-      const m = await mediaFor(f);
-      by[f] = m;
-      P2.media[m.id] = m;
-      if (Q.speech && m.hasAudio && (Q.captions || r.silence || keepBy(r0) === "all")) words[m.id] = await aiRun("ai:words", "Writing the captions", f, { track: Q.files.find((x) => x.file === f)?.track || 0 });
-    }
-    const K2 = X2.kit(await kit(P2, r)), pieces = [], trackOf2 = (f) => Q.files.find((x) => x.file === f)?.track;
-    if (Q.hook && Q.mode === "one" && picks.length > 1) {
-      const p = [...picks].sort((a2, b) => b.score - a2.score)[0], c = p.peak ?? (p.in + p.out) / 2, a = Math.max(p.in, c - 1.1);
-      pieces.push({ media: by[p.file].id, in: a, out: Math.min(p.out, a + 2), peak: null, hook: true, base: trackOf2(p.file) ? { audioTrack: trackOf2(p.file) } : {} });
-    }
-    for (const p of picks) {
-      const m = by[p.file], q2 = { media: m.id, in: p.in, out: p.out, peak: p.peak, base: trackOf2(p.file) ? { audioTrack: trackOf2(p.file) } : {} };
-      if (p.say?.trim() && Q.voice) {
-        const s2 = await aiRun("ai:say", "Making the voice", p.say, S.settings.ai.voice, S.settings.ai.voiceSpeed), a = await K2.add(s2.file, "AI voice");
-        q2.say = { media: a.id, dur: s2.dur, words: s2.words };
-      }
-      if ((r.silence || Q.keep === "all") && words[m.id]?.length && !q2.say) {
-        const l = talking({ d: { words: words[m.id] }, from: p.in, to: p.out });
-        if (l.length) {
-          pieces.push(...l.map((x) => ({ ...q2, in: x.in, out: x.out })));
-          continue;
-        }
-      }
-      pieces.push(q2);
-    }
-    for (const q2 of pieces) if (q2.base.audioTrack) q2.base.audioFile = await call("media:bake", uid(), P2.media[q2.media].path, "track", { n: q2.base.audioTrack });
-    await assemble(P2, pieces, r, { ...X2.o, capY: X2.y(P2.w, P2.h), cut: true, frame: Math.abs(by[files[0]].w / by[files[0]].h - rt[1] / rt[2]) < 0.02 ? null : Q.ratio === "16:9" ? "blur" : Q.frame, words, seed: 1 + Math.floor(Math.random() * 40), title: Q.title ? (Q.titleText.trim() || Q.heading || name2).toUpperCase() : "" }, K2);
-    P2.auto = pieces.filter((q2) => !q2.hook).map((q2, i) => ({ id: uid(), type: "video", media: q2.media, track: "v1", in: q2.in, dur: q2.out - q2.in, start: i, ...Q.ratio !== "16:9" && (Q.frame === "fill" ? { fit: "fill" } : { backfill: true }) }));
+    const P2 = await compose(Q, picks, name2);
+    P2.ai.out = (Q.picks || []).filter((p) => !p.on);
     await call("project:save", P2);
     return P2;
   }
-  const nameOf = () => Q.titleText.trim().slice(0, 50) || Q.heading || Q.want.replace(/\s+/g, " ").trim().split(" ").slice(0, 6).join(" ").slice(0, 50) || "Best moments", exp = (P2, quiet) => runExport(P2, { h: P2.h, w: P2.w, fps: P2.fps, codec: "h264", quality: "high", format: "mp4", encoder: "auto", name: P2.name, mbps: 0, from: 0, to: duration(P2) }, quiet);
+  const cap2 = (t) => t && t[0].toUpperCase() + t.slice(1), nameOf = () => Q.titleText.trim().slice(0, 50) || Q.heading || cap2(asked(Q).want.split(/[,.]/)[0].replace(/^(best|top|good|my best)$/i, "").split(" ").slice(0, 7).join(" ").slice(0, 50)) || "Best moments", exp = (P2, quiet) => runExport(P2, { h: P2.h, w: P2.w, fps: P2.fps, codec: "h264", quality: "high", format: "mp4", encoder: "auto", name: P2.name, mbps: 0, from: 0, to: duration(P2) }, quiet);
   async function makeAll() {
     if (Q.voice && !await needModel("voices", "The AI voice needs its voice model.")) {
       Q.voice = false;
@@ -53379,18 +53852,19 @@ async function aiPage(root, arg) {
     if (!Q.picks && !await findThem()) return;
     const l = Q.picks.filter((p) => p.on);
     if (!l.length) return say("Tick at least one moment.");
+    learnFrom(Q.picks);
     if (Q.mode === "shorts") {
-      const done = [];
+      const done2 = [];
       for (const [i, p] of l.entries()) {
         const P3 = await build2([p], `${nameOf()} ${i + 1}`), f2 = await exp(P3, true);
         if (!f2) break;
-        done.push(f2);
+        done2.push(f2);
       }
-      if (done.length) say(`${done.length} ${done.length === 1 ? "short is" : "shorts are"} in your library`, "", { label: "See them", do: () => go("library") });
+      if (done2.length) say(`${done2.length} ${done2.length === 1 ? "short is" : "shorts are"} in your library`, "", { label: "See them", do: () => go("library") });
       return;
     }
     const P2 = await build2(l, nameOf());
-    if (Q.done === "edit") return go("editor", { project: P2.id });
+    if (Q.done === "edit") return go("editor", { project: P2.id, tab: "auto" });
     const f = await exp(P2, Q.done === "post");
     if (!f) return;
     call("library:set", f, { title: Q.heading || P2.name });
@@ -53413,12 +53887,11 @@ var init_ai = __esm({
     init_app();
     init_model();
     init_themes();
-    init_assemble();
     init_score();
+    init_compose();
     init_text();
     init_auto();
     init_export_dialog();
-    init_mediafor();
     init_voices2();
     init_recipe();
     Q = { ...Q0, files: [], want: "", lines: "", picks: null, heading: "", about: "", note: "", project: "", pname: "", open: /* @__PURE__ */ new Set() };
@@ -53427,7 +53900,7 @@ var init_ai = __esm({
       Object.assign(Q, structuredClone(Q0), edit, { want, picks: null });
       kept = true;
     };
-    IDEAS = ["Funny moments", "Best kills", "Scary bits", "Wins", "Fails", "Loud reactions", "Big plays in slow motion", "Only the talking"];
+    IDEAS = ["Funny moments", "Top 5 moments", "Won fights", "Best kills", "Scary bits", "Wins", "Fails", "Loud reactions", "Big plays in slow motion", "Only the talking"];
   }
 });
 
@@ -53619,11 +54092,11 @@ async function postPage(root, arg) {
         rows[e.target].querySelector("i").style.width = e.p * 100 + "%";
         rows[e.target].querySelector("span").textContent = `${e.text}, ${Math.floor(e.p * 100)}%`;
       });
-      let busy2 = true;
+      let busy3 = true;
       const shown = dialog("Posting", box2, [{ label: "Close", do: () => true }], { ref: (x) => {
         d = x;
       } }).then(() => {
-        if (busy2) {
+        if (busy3) {
           call("post:stop", id);
           say("Posting stopped");
         }
@@ -53636,7 +54109,7 @@ async function postPage(root, arg) {
       } catch (e) {
         fill(box2, h("p", null, e.message));
       } finally {
-        busy2 = false;
+        busy3 = false;
         off();
       }
       st = await call("post:state");
@@ -53939,9 +54412,9 @@ async function statsPage(root) {
   const ttIntro = () => h("div.intro", null, h("p", null, "TikTok has no simple key for your numbers. The easy way is its own page, TikTok Studio: sign in there and press Analytics."), h("div.row", null, btn("Open TikTok Studio", () => call("link", "https://www.tiktok.com/tiktokstudio"), { kind: "primary", icon: "ExternalLink" }), btn("Show them here instead", () => setup("tt"), {})), h("p.hint", null, "To see them here you make a free developer app at TikTok and use it in test mode, with your own account. TikTok does not approve apps made for one person, so it stays in test mode."));
   async function setup(k) {
     let D2;
-    const done = () => D2.end(true), foot = D[k] && h("div.row", null, btn("Forget these numbers", async () => {
+    const done2 = () => D2.end(true), foot = D[k] && h("div.row", null, btn("Forget these numbers", async () => {
       await call("stats:forget", k);
-      done();
+      done2();
       await get2();
     }, { small: true, kind: "ghost", icon: "Trash2" }));
     if (k === "yt") {
@@ -54411,13 +54884,13 @@ async function thumbPage(root, arg) {
     D.pics = { ...D.pics, [id]: { id, kind: "image", src: bmp, w, h: hh, key: newId(), name: name2 } };
   };
   let looking = 0;
-  async function toFrame(t, done) {
+  async function toFrame(t, done2) {
     if (!V3) return;
     t = clamp(t, 0, Math.max(0, D.dur - 0.05));
     const my = ++looking;
     D.t = t;
     barTime?.(t);
-    if (V3.seeking && !done) {
+    if (V3.seeking && !done2) {
       await new Promise((r) => V3.addEventListener("seeked", r, { once: true }));
       if (my !== looking) return;
     }
@@ -54430,7 +54903,7 @@ async function thumbPage(root, arg) {
     if (my !== looking || !alive) return b.close();
     setPic("base", b);
     draw();
-    if (done) {
+    if (done2) {
       grid();
       kept2();
     }
@@ -55270,7 +55743,7 @@ async function montagePage(root) {
     keep2();
     draw();
   };
-  let items = [], olds = [], alive = true, busy2 = false;
+  let items = [], olds = [], alive = true, busy3 = false;
   const col = h("div.aicol.mcol"), page = h("div.aiscroll", null, col);
   root.append(page);
   col.append(h("p.hint", null, "Reading your library\u2026"));
@@ -55314,7 +55787,7 @@ async function montagePage(root) {
           await load();
         }
       }, { kind: "primary", icon: "Plus" })) : [
-        h("div.mbig", null, btn("Make my montage", make, { kind: "primary go", icon: "Sparkles", disabled: busy2 || !p.parts.length }), h("p.hint", null, p.parts.length ? `${n3(p.files, "clip")} to pick from, ${time(p.secs)} in all.${p.none ? ` ${n3(p.none, "clip")} left out, because ${p.none === 1 ? "it was" : "they were"} in an older montage.` : ""}` : p.none ? "Every clip was in an older montage already. Turn one of them off below, or save some new clips." : "There is nothing to pick from with these choices.")),
+        h("div.mbig", null, btn("Make my montage", make, { kind: "primary go", icon: "Sparkles", disabled: busy3 || !p.parts.length }), h("p.hint", null, p.parts.length ? `${n3(p.files, "clip")} to pick from, ${time(p.secs)} in all.${p.none ? ` ${n3(p.none, "clip")} left out, because ${p.none === 1 ? "it was" : "they were"} in an older montage.` : ""}` : p.none ? "Every clip was in an older montage already. Turn one of them off below, or save some new clips." : "There is nothing to pick from with these choices.")),
         h(
           "div.mopts",
           null,
@@ -55394,10 +55867,10 @@ async function montagePage(root) {
     } }, { label: "Close", kind: "primary", value: true }].filter(Boolean), { class: "wide" });
   }
   async function make() {
-    if (busy2) return;
+    if (busy3) return;
     const p = plan(), t = T(), own = t.kind === "mine", r = own ? { len: needs(t), keep: "loud" } : recipe(t);
     if (!p.parts.length) return;
-    busy2 = true;
+    busy3 = true;
     try {
       const kind2 = new Map(items.map((i) => [i.file, i])), want = own ? r.len : Q2.len, all = p.secs, files = p.parts.map((x) => ({ file: x.file, from: x.from, to: x.to, track: 0, late: kind2.get(x.file)?.kind === "clip" }));
       const res = await aiRun("ai:find", "Going through your clips", { files, want: "", keep: r.keep === "all" || !r.keep ? "loud" : r.keep, len: Math.min(all, own ? want : askLen(r, want, true)), each: clamp2(want / p.files, r.drift ? 6 : 4.2, 8), per: 1, speech: false, order: "time", brain: false });
@@ -55451,7 +55924,7 @@ async function montagePage(root) {
         pr.done();
       }
     } finally {
-      busy2 = false;
+      busy3 = false;
       if (alive && root.isConnected) draw();
     }
   }
