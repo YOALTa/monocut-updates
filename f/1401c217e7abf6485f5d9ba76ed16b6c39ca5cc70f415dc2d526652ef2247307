@@ -8168,7 +8168,7 @@ var init_path = __esm({
             marks[i] = "^";
           }
         }
-        const underline = Array.from(marks, (mark) => mark ?? " ").join("");
+        const underline = Array.from(marks, (mark2) => mark2 ?? " ").join("");
         throw new AnthropicError(`Path parameters result in path with invalid segments:
 ${invalidSegments.map((e) => e.error).join("\n")}
 ${path28}
@@ -43739,7 +43739,7 @@ __export(main_exports, {
 });
 module.exports = __toCommonJS(main_exports);
 init_define_UPDATE_KEYS();
-var import_electron20 = require("electron");
+var import_electron21 = require("electron");
 var import_node_path24 = __toESM(require("node:path"));
 var import_node_os3 = __toESM(require("node:os"));
 var import_node_fs21 = __toESM(require("node:fs"));
@@ -43772,6 +43772,7 @@ var DEFAULTS = {
     customMbps: 30,
     codec: "h264",
     encoder: "auto",
+    way: "auto",
     cursor: true,
     systemAudio: true,
     micAudio: true,
@@ -43864,7 +43865,7 @@ var settings = new Settings();
 
 // src/main/capture.js
 init_define_UPDATE_KEYS();
-var import_electron5 = require("electron");
+var import_electron6 = require("electron");
 var import_node_events2 = require("node:events");
 var import_node_fs5 = __toESM(require("node:fs"));
 var import_node_path7 = __toESM(require("node:path"));
@@ -44524,6 +44525,57 @@ function order(plans, was, now) {
   const l = plans.map((p, i) => ({ ...p, rank: i })), w = was && l.find((p) => p.key === was.key);
   return w && (!w.rank || now - was.at < 45e3) ? [w, ...l.filter((p) => p !== w)] : l;
 }
+function pace(hz, fps) {
+  const h = hz >= 20 ? hz : Math.max(240, fps * 2), k = Math.max(1, Math.floor(h / (2 * fps) + 0.01));
+  return Math.min(1e3, Math.round(h / (k - 0.5)));
+}
+
+// src/main/marker.js
+init_define_UPDATE_KEYS();
+var import_electron5 = require("electron");
+var dots = /* @__PURE__ */ new Map();
+var markTitle = (i) => `Monocut screen ${i + 1} dot`;
+function dot(i) {
+  const d = displayOf(i);
+  if (!d) return null;
+  let o = dots.get(i);
+  if (!o || o.win.isDestroyed()) {
+    o = { win: new import_electron5.BrowserWindow({ width: 2, height: 2, minWidth: 1, minHeight: 1, show: false, frame: false, thickFrame: false, focusable: false, skipTaskbar: true, resizable: false, hasShadow: false, roundedCorners: false, title: markTitle(i), backgroundColor: "#000000", webPreferences: { sandbox: true } }), on: 0, off: null };
+    o.win.setIgnoreMouseEvents(true);
+    o.win.on("page-title-updated", (e) => e.preventDefault());
+    o.win.setTitle(markTitle(i));
+    dots.set(i, o);
+  }
+  o.win.setBounds({ x: d.bounds.x + d.bounds.width - 3, y: d.bounds.y + d.bounds.height - 3, width: 2, height: 2 });
+  return o;
+}
+function show(o, ms) {
+  if (!o.win.isVisible()) {
+    o.win.setOpacity(0.01);
+    o.win.showInactive();
+  }
+  clearTimeout(o.off);
+  o.off = setTimeout(() => {
+    if (!o.win.isDestroyed()) {
+      o.win.hide();
+      o.win.setAlwaysOnTop(false);
+    }
+  }, ms);
+}
+function mark(i) {
+  const o = dot(i);
+  if (o) show(o, 8e3);
+  return !!o;
+}
+function nudge(i) {
+  const o = dot(i);
+  if (!o) return;
+  o.win.setAlwaysOnTop(true, "screen-saver");
+  show(o, 2500);
+  o.on ^= 1;
+  o.win.setBackgroundColor(o.on ? "#ffffff" : "#000000");
+  o.win.setOpacity(o.on ? 0.02 : 0.01);
+}
 
 // src/main/capture.js
 var RES = { 480: [854, 480], 720: [1280, 720], 1080: [1920, 1080], 1440: [2560, 1440], 2160: [3840, 2160] };
@@ -44531,7 +44583,7 @@ var CQ = { light: 28, standard: 23, high: 19, max: 15 };
 var even = (n) => Math.max(2, Math.round(n / 2) * 2);
 var wait = (ms) => new Promise((r) => setTimeout(r, ms));
 var cfg = () => settings.get().capture;
-var LOOK = ["fps", "resolution", "quality", "customMbps", "codec", "encoder", "cursor"];
+var LOOK = ["way", "fps", "resolution", "quality", "customMbps", "codec", "encoder", "cursor"];
 var Grabber = class {
   constructor(mgr, src) {
     this.mgr = mgr;
@@ -44581,14 +44633,14 @@ var Grabber = class {
     if (process.env.MONOCUT_TEST_CAPTURE) {
       if (process.env.MONOCUT_TEST_CAPTURE === "x11") {
         const g = ["-f", "x11grab", "-framerate", String(f), "-draw_mouse", String(cur)], b = q.region ? { x: (mon?.x || 0) + q.region.x, y: (mon?.y || 0) + q.region.y, w: even(q.region.w), h: even(q.region.h) } : mon?.dda != null ? testPlace(mon.dda) : mon;
-        return [{ id: "x11", in: q.kind === "window" ? [...g, "-window_id", String(this.win.hwnd), "-i", process.env.DISPLAY] : [...g, "-video_size", `${b.w}x${b.h}`, "-grab_x", String(b.x), "-grab_y", String(b.y), "-i", process.env.DISPLAY], vf: fitCpu }];
+        return [{ id: "x11", live: !!process.env.MONOCUT_TEST_STILL, in: q.kind === "window" ? [...g, "-window_id", String(this.win.hwnd), "-i", process.env.DISPLAY] : [...g, "-video_size", `${b.w}x${b.h}`, "-grab_x", String(b.x), "-grab_y", String(b.y), "-i", process.env.DISPLAY], vf: (process.env.MONOCUT_TEST_STILL ? "mpdecimate=hi=1:lo=1:frac=0," : "") + fitCpu }];
       }
       return [{ id: "test", in: ["-re", "-f", "lavfi", "-i", `testsrc2=s=${sz}:r=${f}${q.monitor ? ",negate" : ""}`], vf: "format=yuv420p" }];
     }
     if (process.platform !== "win32") return [];
     if (q.kind === "window") {
       const w = this.win, size = RES[c.resolution] ? `:width=${out[0]}:height=${out[1]}:resize_mode=scale_aspect` : ":width=-2:height=-2:resize_mode=scale_aspect";
-      const g = `gfxcapture=hwnd=${w.hwnd}:capture_cursor=${cur}:max_framerate=${f}${size}`;
+      const g = `gfxcapture=hwnd=${w.hwnd}:capture_cursor=${cur}:max_framerate=${pace(Math.max(0, ...monitors().map((m) => m.hz || 0)), f)}${size}`;
       if (zero) L.push({ id: "window", in: lav(g) });
       L.push({ id: "window-copy", in: lav(`${g},hwdownload,format=bgra`), vf: "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" });
       if (w.title) L.push({ id: "window-basic", in: ["-f", "gdigrab", "-framerate", String(f), "-draw_mouse", String(cur), "-i", `title=${w.title}`], vf: "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p" });
@@ -44596,6 +44648,11 @@ var Grabber = class {
     }
     const r = q.region, dn = mon ? mon.dda : q.monitor | 0;
     const crop = r ? `:video_size=${even(r.w)}x${even(r.h)}:offset_x=${Math.round(r.x)}:offset_y=${Math.round(r.y)}` : "";
+    if (mon && c.way !== "classic") {
+      const g = `gfxcapture=window_title=${markTitle(q.monitor | 0)}:monitor_idx=window:capture_cursor=${cur}:max_framerate=${pace(mon.hz, f)}${r ? `:crop_left=${Math.round(r.x)}:crop_top=${Math.round(r.y)}:crop_right=${Math.max(0, mon.w - Math.round(r.x) - even(r.w))}:crop_bottom=${Math.max(0, mon.h - Math.round(r.y) - even(r.h))}` : ""}:width=${out[0]}:height=${out[1]}:resize_mode=scale_aspect`;
+      if (zero) L.push({ id: "display", live: true, mark: true, in: lav(g) });
+      L.push({ id: "display-copy", live: true, mark: true, in: lav(`${g},hwdownload,format=bgra`), vf: "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" });
+    }
     if (dn != null) {
       const dda = `ddagrab=output_idx=${dn}:framerate=${f}:draw_mouse=${cur}${crop}`;
       if (zero && same) L.push({ id: "direct", in: lav(dda) });
@@ -44629,7 +44686,7 @@ var Grabber = class {
       this.src.kind === "window" ? "verbose" : "info",
       // verbose tells when a window changes size
       "-stats_period",
-      "1",
+      "0.5",
       "-progress",
       "pipe:1",
       "-nostats",
@@ -44703,7 +44760,7 @@ var Grabber = class {
     if (this.key !== this.mgr.mainKey() && !this.rec && encs.some((e) => e !== "x264")) encs = encs.filter((e) => e !== "x264");
     const plans = [];
     for (const fam of [...new Set(encs)]) for (const i of this.videoInputs(fam)) plans.push({ fam, i, key: `${fam}/${i.id}` });
-    const memo = [this.key, c.resolution, c.codec, c.encoder, c.fps].join(), good = this.mgr.good;
+    const memo = [this.key, c.resolution, c.codec, c.encoder, c.fps, c.way].join(), good = this.mgr.good;
     this.tries = [];
     let last = "This computer has no way to capture the screen that Monocut can use.";
     for (const p of order(plans, good[memo], clock())) {
@@ -44733,11 +44790,12 @@ var Grabber = class {
     return false;
   }
   tryPlan({ fam, i, key }) {
+    if (i.mark) mark(this.src.monitor | 0);
     return new Promise((resolve) => {
       const dir2 = import_node_path7.default.join(this.mgr.root, `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
       import_node_fs5.default.mkdirSync(dir2, { recursive: true });
       const p = spawnFF(this.args(i, fam, dir2), { stdio: ["ignore", "pipe", "pipe"], priority: fam === "x264" ? "normal" : "high" });
-      const s = { p, dir: dir2, key, label: label(fam, i.id), t0: 0, segs: [], log: "", dropped: 0, size: "", codec: cfg().codec };
+      const s = this.trying = { p, dir: dir2, key, live: i.live, moved: clock(), label: label(fam, i.id), t0: 0, segs: [], log: "", dropped: 0, size: "", codec: cfg().codec };
       let settled = false;
       const done = (v) => {
         if (!settled) {
@@ -44766,8 +44824,14 @@ var Grabber = class {
         const t = String(d), fr = /frame=(\d+)/.exec(t);
         s.fpsNow = +(/fps=\s*([\d.]+)/.exec(t)?.[1] || s.fpsNow || 0);
         s.dropped = +(/drop_frames=(\d+)/.exec(t)?.[1] || 0);
+        if (+fr?.[1] > (s.frames || 0)) s.moved = clock();
         s.frames = +(fr?.[1] || s.frames || 0);
         s.dup = +(/dup_frames=(\d+)/.exec(t)?.[1] || s.dup || 0);
+        const at5 = clock(), k5 = s.fives ??= [[at5, 0, 0]];
+        if (s.live && at5 - k5.at(-1)[0] >= 5e3) {
+          k5.push([at5, s.frames, s.dup]);
+          if (k5.length > 37) k5.shift();
+        }
         s.speed = +(/speed=\s*([\d.]+)/.exec(t)?.[1] || s.speed || 0);
         if (fr && +fr[1] > 0 && !settled) {
           this.session = s;
@@ -44787,8 +44851,13 @@ var Grabber = class {
     });
     function label(f, id) {
       const e = { nvenc: "NVIDIA", amf: "AMD", qsv: "Intel", x264: "Processor" }[f];
-      return `${e}${/direct|^window$/.test(id) ? ", straight from graphics memory" : id === "basic" || id === "window-basic" ? ", basic capture" : ""}`;
+      return `${e}${/direct|^window$|^display$/.test(id) ? ", straight from graphics memory" : id === "basic" || id === "window-basic" ? ", basic capture" : ""}`;
     }
+  }
+  /** On a still screen no new pictures come. Ask for one, so that what is saved runs up to now. */
+  still(now) {
+    const s = this.session || this.starting && this.trying;
+    if (s?.live && !s.dead && this.src.kind !== "window" && (now || clock() - s.moved > 1300)) nudge(this.src.monitor | 0);
   }
   /** Capture died by itself (resolution change, screen locked, window closed). Carry on. */
   async lost(s) {
@@ -44931,6 +45000,7 @@ var Grabber = class {
     const s = this.session;
     if (!s || this.status !== "on") throw new Error(this.status === "starting" ? "Capture is still starting. Try again in a second." : this.status === "waiting" || this.status === "error" ? this.error : "Instant clips are off. Turn them on in Capture.");
     const now = (clock() - s.t0) / 1e3, from = Math.max(0, now - seconds);
+    if (clock() - s.moved > 700) this.still(true);
     const hold = { from: from - 3 };
     (s.holds ??= []).push(hold);
     s.held = (s.held || 0) + 1;
@@ -45055,7 +45125,7 @@ var Capture = class extends import_node_events2.EventEmitter {
     this.levels = { sys: 0, mic: 0 };
   }
   init() {
-    this.root = import_node_path7.default.join(import_electron5.app.getPath("userData"), "buffer");
+    this.root = import_node_path7.default.join(import_electron6.app.getPath("userData"), "buffer");
     this.leftovers = [];
     try {
       const all = import_node_fs5.default.readdirSync(this.root).map((d) => import_node_path7.default.join(this.root, d)), keep2 = /* @__PURE__ */ new Set();
@@ -45079,6 +45149,9 @@ var Capture = class extends import_node_events2.EventEmitter {
       this.sound.prune(keep2);
     }, 5e3);
     setInterval(() => this.look(), 2e3);
+    setInterval(() => {
+      for (const g of this.on_.values()) g.still();
+    }, 500);
   }
   onAudio(buf) {
     this.sound.push(buf);
@@ -45365,29 +45438,29 @@ function fileName(kind, dir2, ext = "mp4") {
   return f;
 }
 async function monitorPreviews() {
-  const all = monitors(), show = (m) => ({ i: m.i, w: m.w, h: m.h, hz: m.hz, label: m.label, primary: m.primary, img: "" });
-  if (process.platform !== "win32" && process.env.MONOCUT_TEST_CAPTURE !== "x11") return all.map(show);
+  const all = monitors(), show2 = (m) => ({ i: m.i, w: m.w, h: m.h, hz: m.hz, label: m.label, primary: m.primary, img: "" });
+  if (process.platform !== "win32" && process.env.MONOCUT_TEST_CAPTURE !== "x11") return all.map(show2);
   return Promise.all(all.map(async (m) => {
     const x = process.platform !== "win32", src = x ? ["-f", "x11grab", "-video_size", `${m.w}x${m.h}`, "-grab_x", String(m.x), "-grab_y", String(m.y), "-i", process.env.DISPLAY] : m.dda != null ? ["-f", "lavfi", "-i", `ddagrab=output_idx=${m.dda}:framerate=5,hwdownload,format=bgra`] : ["-f", "gdigrab", "-offset_x", String(m.x), "-offset_y", String(m.y), "-video_size", `${m.w}x${m.h}`, "-i", "desktop"];
     try {
       const { out } = await run([...src, "-frames:v", "1", "-vf", "scale=480:-2", "-f", "mjpeg", "pipe:1"], { collect: true, signal: AbortSignal.timeout(5e3) });
-      return { ...show(m), img: "data:image/jpeg;base64," + out.toString("base64") };
+      return { ...show2(m), img: "data:image/jpeg;base64," + out.toString("base64") };
     } catch {
-      return show(m);
+      return show2(m);
     }
   }));
 }
 
 // src/main/report.js
 init_define_UPDATE_KEYS();
-var import_electron7 = require("electron");
+var import_electron8 = require("electron");
 var import_node_os2 = __toESM(require("node:os"));
 var import_node_path9 = __toESM(require("node:path"));
 var import_node_perf_hooks = require("node:perf_hooks");
 
 // src/main/library.js
 init_define_UPDATE_KEYS();
-var import_electron6 = require("electron");
+var import_electron7 = require("electron");
 var import_node_fs6 = __toESM(require("node:fs"));
 var import_node_path8 = __toESM(require("node:path"));
 var import_node_crypto = __toESM(require("node:crypto"));
@@ -45401,7 +45474,7 @@ var mediaKind = (f) => {
 };
 var keyOf = (f, st2) => import_node_crypto.default.createHash("sha1").update(`${f}|${st2?.size}|${Math.round(st2?.mtimeMs || 0)}`).digest("hex").slice(0, 20);
 var cacheDir = () => {
-  const d = import_node_path8.default.join(import_electron6.app.getPath("userData"), "cache");
+  const d = import_node_path8.default.join(import_electron7.app.getPath("userData"), "cache");
   import_node_fs6.default.mkdirSync(d, { recursive: true });
   return d;
 };
@@ -45412,7 +45485,7 @@ var allow = (f) => {
 };
 var Library = class {
   init() {
-    this.file = import_node_path8.default.join(import_electron6.app.getPath("userData"), "library.json");
+    this.file = import_node_path8.default.join(import_electron7.app.getPath("userData"), "library.json");
     try {
       this.meta = JSON.parse(import_node_fs6.default.readFileSync(this.file, "utf8"));
     } catch {
@@ -45514,7 +45587,7 @@ var Library = class {
     for (const f of files) {
       if (this.meta.items[f]?.external) delete this.meta.items[f];
       else {
-        await import_electron6.shell.trashItem(f);
+        await import_electron7.shell.trashItem(f);
         delete this.meta.items[f];
       }
     }
@@ -45644,13 +45717,13 @@ async function check(file5) {
   return { ...i, real: i.w ? n / sec : 0, peak, flat, mbps: i.dur ? i.size * 8 / i.dur / 1e6 : 0 };
 }
 async function report(capture2, version2) {
-  const c = settings.get().capture, k = settings.get().clip, L = [], g = await import_electron7.app.getGPUInfo("complete").catch(() => null), gpus = (g?.gpuDevice || []).map((d) => `${d.deviceString || d.vendorString || d.vendorId}${d.active ? " (used)" : ""}${d.driverVersion ? ", driver " + d.driverVersion : ""}`), gb = (b) => (b / 1073741824).toFixed(1);
+  const c = settings.get().capture, k = settings.get().clip, L = [], g = await import_electron8.app.getGPUInfo("complete").catch(() => null), gpus = (g?.gpuDevice || []).map((d) => `${d.deviceString || d.vendorString || d.vendorId}${d.active ? " (used)" : ""}${d.driverVersion ? ", driver " + d.driverVersion : ""}`), gb = (b) => (b / 1073741824).toFixed(1);
   L.push(`Monocut ${version2}, ${import_node_os2.default.version?.() || import_node_os2.default.platform()} ${import_node_os2.default.release()}`, `Processor: ${import_node_os2.default.cpus()[0]?.model.trim()}, ${import_node_os2.default.cpus().length} threads`, `Memory: ${gb(import_node_os2.default.totalmem() - import_node_os2.default.freemem())} of ${gb(import_node_os2.default.totalmem())} GB used`, `Graphics: ${gpus.join("; ") || g?.auxAttributes?.glRenderer || "not known"}`, `Encoders: ${(await workingEncoders()).join(", ")}`);
-  for (const m of monitors()) L.push(`Monitor ${m.i + 1}: ${m.w} x ${m.h}, ${m.hz} Hz${m.primary ? ", main" : ""}, ${m.dda == null ? "number not known yet" : "number " + m.dda}, scale ${import_electron7.screen.getAllDisplays().find((d) => d.id === m.id)?.scaleFactor}`);
-  L.push(`Set to: ${c.resolution}, ${c.fps} FPS, ${c.quality}${c.quality === "custom" ? ` ${c.customMbps} Mbps` : ""}, ${c.codec}, ${c.encoder}; PC sound ${c.systemAudio ? c.systemGain + "%" : "off"}, microphone ${c.micAudio ? c.micGain + "%" : "off"}, clips ${k.enabled ? k.seconds + " s" : "off"}`);
+  for (const m of monitors()) L.push(`Monitor ${m.i + 1}: ${m.w} x ${m.h}, ${m.hz} Hz${m.primary ? ", main" : ""}, ${m.dda == null ? "number not known yet" : "number " + m.dda}, scale ${import_electron8.screen.getAllDisplays().find((d) => d.id === m.id)?.scaleFactor}`);
+  L.push(`Set to: ${c.resolution}, ${c.fps} FPS, ${c.quality}${c.quality === "custom" ? ` ${c.customMbps} Mbps` : ""}, ${c.codec}, ${c.encoder}, ${c.way || "auto"}; PC sound ${c.systemAudio ? c.systemGain + "%" : "off"}, microphone ${c.micAudio ? c.micGain + "%" : "off"}, clips ${k.enabled ? k.seconds + " s" : "off"}`);
   for (const x of capture2.on_.values()) {
     const s = x.session;
-    L.push(`${x.src.kind === "window" ? "Game" : x.src.name}: ${x.status}${s ? `, ${s.key}${s.rank ? " (second best)" : ""}, ${s.size}, ${s.fpsNow} FPS, ${s.frames || 0} pictures, ${s.dup || 0} repeated, ${s.dropped} dropped, speed ${s.speed || 0}` : ""}${x.stops ? `, stopped by itself ${x.stops}x: ${x.lastStop}` : ""}${x.tries?.length ? `, did not work: ${x.tries.join(" | ")}` : ""}${x.error ? ", " + x.error : ""}`);
+    L.push(`${x.src.kind === "window" ? "Game" : x.src.name}: ${x.status}${s ? `, ${s.key}${s.rank ? " (second best)" : ""}, ${s.size}, ${s.fpsNow} FPS, ${s.frames || 0} pictures, ${s.dup || 0} repeated${s.live ? `, new ones a second, every 5 s: ${s.fives?.slice(1).map((x2, n) => Math.round(Math.max(0, x2[1] - x2[2] - s.fives[n][1] + s.fives[n][2]) / ((x2[0] - s.fives[n][0]) / 1e3))).join(" ") || "?"};` : ""}, ${s.dropped} dropped, speed ${s.speed || 0}` : ""}${x.stops ? `, stopped by itself ${x.stops}x: ${x.lastStop}` : ""}${x.tries?.length ? `, did not work: ${x.tries.join(" | ")}` : ""}${x.error ? ", " + x.error : ""}`);
   }
   const a = capture2.sound.stats();
   L.push(`Sound: ${a.running ? "on" : "off"}, ${a.seconds} s, latest ${a.lateMs} ms, skipped by Windows ${a.skips}x ${a.skippedMs} ms, holes ${a.holes}, moved ${a.stretched}, restarts ${a.restarts}, device ${a.device ? `${Math.round(a.device.base * 1e3)} ms, breaks ${a.device.under ?? "?"}, ${a.device.rate} Hz` : "?"}`);
@@ -45667,16 +45740,16 @@ async function report(capture2, version2) {
 
 // src/main/shots.js
 init_define_UPDATE_KEYS();
-var import_electron8 = require("electron");
+var import_electron9 = require("electron");
 var import_node_fs7 = __toESM(require("node:fs"));
 async function grab(display) {
   const size = { width: Math.round(display.size.width * display.scaleFactor), height: Math.round(display.size.height * display.scaleFactor) };
-  const src = await import_electron8.desktopCapturer.getSources({ types: ["screen"], thumbnailSize: size });
-  const s = src.find((x) => x.display_id === String(display.id)) || src[import_electron8.screen.getAllDisplays().findIndex((d) => d.id === display.id)];
+  const src = await import_electron9.desktopCapturer.getSources({ types: ["screen"], thumbnailSize: size });
+  const s = src.find((x) => x.display_id === String(display.id)) || src[import_electron9.screen.getAllDisplays().findIndex((d) => d.id === display.id)];
   if (!s || s.thumbnail.isEmpty()) throw new Error("Windows gave no picture of the screen.");
   return s.thumbnail;
 }
-var toClipboard = (img) => import_electron8.clipboard.write([new import_electron8.ClipboardItem({ "image/png": new Blob([img.toPNG()], { type: "image/png" }) })]);
+var toClipboard = (img) => import_electron9.clipboard.write([new import_electron9.ClipboardItem({ "image/png": new Blob([img.toPNG()], { type: "image/png" }) })]);
 function saveImage(img, label) {
   const { shots, libraryDir } = settings.get(), jpg = shots.format === "jpg";
   const f = fileName(["Screenshot", label].filter(Boolean).join(" "), libraryDir, jpg ? "jpg" : "png");
@@ -45684,7 +45757,7 @@ function saveImage(img, label) {
   if (shots.copy) toClipboard(img).catch((e) => console.error("clipboard", e.message));
   return f;
 }
-var here = () => import_electron8.screen.getDisplayNearestPoint(import_electron8.screen.getCursorScreenPoint());
+var here = () => import_electron9.screen.getDisplayNearestPoint(import_electron9.screen.getCursorScreenPoint());
 async function shotScreen() {
   return saveImage(await grab(here()));
 }
@@ -45694,7 +45767,7 @@ async function shotMonitor(n) {
   return saveImage(await grab(d), `Monitor ${n}`);
 }
 async function shotWindow() {
-  const src = await import_electron8.desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 3840, height: 2160 } });
+  const src = await import_electron9.desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 3840, height: 2160 } });
   const s = src.find((x) => !/^Monocut$/.test(x.name) && !x.thumbnail.isEmpty());
   if (!s) throw new Error("No window to capture.");
   return saveImage(s.thumbnail);
@@ -45704,7 +45777,7 @@ function pickRegion({ page: page2, preload: preload2, picture = true }) {
   if (picking) return picking;
   picking = (async () => {
     const d = here(), img = await grab(d);
-    const win2 = new import_electron8.BrowserWindow({ ...d.bounds, frame: false, show: false, fullscreen: process.platform === "win32", skipTaskbar: true, resizable: false, movable: false, alwaysOnTop: true, backgroundColor: "#000", enableLargerThanScreen: true, webPreferences: { preload: preload2, sandbox: true } });
+    const win2 = new import_electron9.BrowserWindow({ ...d.bounds, frame: false, show: false, fullscreen: process.platform === "win32", skipTaskbar: true, resizable: false, movable: false, alwaysOnTop: true, backgroundColor: "#000", enableLargerThanScreen: true, webPreferences: { preload: preload2, sandbox: true } });
     win2.setAlwaysOnTop(true, "screen-saver");
     await win2.loadURL(page2 + "#region");
     win2.webContents.send("region:image", { url: img.toDataURL(), picture });
@@ -45730,7 +45803,7 @@ function pickRegion({ page: page2, preload: preload2, picture = true }) {
   return picking;
 }
 async function saveDataUrl(dataUrl, { over, copy } = {}) {
-  const img = import_electron8.nativeImage.createFromDataURL(dataUrl);
+  const img = import_electron9.nativeImage.createFromDataURL(dataUrl);
   if (img.isEmpty()) throw new Error("That picture is empty.");
   if (copy) {
     await toClipboard(img);
@@ -45745,7 +45818,7 @@ async function saveDataUrl(dataUrl, { over, copy } = {}) {
 
 // src/main/windows.js
 init_define_UPDATE_KEYS();
-var import_electron9 = require("electron");
+var import_electron10 = require("electron");
 var import_node_fs8 = __toESM(require("node:fs"));
 var import_node_path10 = __toESM(require("node:path"));
 var import_node_stream = require("node:stream");
@@ -45779,7 +45852,7 @@ function palette(theme, look2 = {}) {
   const l = { ...LOOK0, ...look2 }, base3 = l.bg || (theme === "light" ? "#ffffff" : "#000000"), ink = contrast("#ffffff", base3) >= contrast("#000000", base3) ? "#ffffff" : "#000000", inv = ink === "#ffffff" ? "#000000" : "#ffffff";
   const roomy = contrast(ink, base3) > 9, to = roomy ? ink : inv, k = roomy ? 1 : 0.8, s = (n, ref = base3) => mix(ref, to, n * k), p1 = s(0.05), p2 = s(0.09), p3 = s(0.14);
   const behind = [base3, p1, p2];
-  let c2 = l.c2, mark = base3, dim = l.dim;
+  let c2 = l.c2, mark2 = base3, dim = l.dim;
   if (l.design === "glow" || l.design === "gradient" || l.design === "aurora") {
     c2 = mix(base3, l.c2, 0.25 + l.strength / 100 * 0.75);
     const need2 = Math.min(7, Math.max(4.6, contrast(ink, base3) - 0.3));
@@ -45792,8 +45865,8 @@ function palette(theme, look2 = {}) {
     while (dim < 96 && contrast(ink, at3(dim)) < Math.min(7, contrast(ink, base3) - 0.2)) dim++;
     behind.push(at3(dim));
   } else if (l.design !== "plain") {
-    mark = s(0.03 + l.strength / 100 * 0.2);
-    behind.push(mark);
+    mark2 = s(0.03 + l.strength / 100 * 0.2);
+    behind.push(mark2);
   }
   const soft = (want) => {
     for (let q = 0.55; q < 1; q += 0.03) {
@@ -45802,7 +45875,7 @@ function palette(theme, look2 = {}) {
     }
     return ink;
   };
-  return { base: base3, ink, inv, p1, p2, p3, line: s(0.17), line2: mix(base3, ink, !roomy || l.design === "picture" ? 0.45 : 0.27), mid: soft(roomy ? 6.5 : 4.7), low: soft(4.55), c2, mark, dim, dark: ink === "#ffffff", shade: hex(rgb(inv)) + "b8" };
+  return { base: base3, ink, inv, p1, p2, p3, line: s(0.17), line2: mix(base3, ink, !roomy || l.design === "picture" ? 0.45 : 0.27), mid: soft(roomy ? 6.5 : 4.7), low: soft(4.55), c2, mark: mark2, dim, dark: ink === "#ffffff", shade: hex(rgb(inv)) + "b8" };
 }
 
 // src/main/windows.js
@@ -45813,7 +45886,7 @@ var icon = () => import_node_path10.default.join(dist(), "assets", process.platf
 var MIME = { html: "text/html; charset=utf-8", js: "text/javascript", css: "text/css", json: "application/json", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", bmp: "image/bmp", avif: "image/avif", svg: "image/svg+xml", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf", mp4: "video/mp4", m4v: "video/mp4", mov: "video/mp4", webm: "video/webm", mkv: "video/x-matroska", mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg", opus: "audio/ogg", flac: "audio/flac", cube: "text/plain", bin: "application/octet-stream" };
 var mime = (f) => MIME[import_node_path10.default.extname(f).slice(1).toLowerCase()] || "application/octet-stream";
 function registerSchemes() {
-  import_electron9.protocol.registerSchemesAsPrivileged([
+  import_electron10.protocol.registerSchemesAsPrivileged([
     { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
     { scheme: "media", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true, bypassCSP: false } }
   ]);
@@ -45848,26 +45921,26 @@ async function serve(file5, req) {
 }
 function installProtocols() {
   const csp = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: media:; media-src 'self' blob: media:; font-src 'self' data: media:; connect-src 'self' media: blob: data:; worker-src 'self' blob:";
-  import_electron9.protocol.handle("app", async (req) => {
+  import_electron10.protocol.handle("app", async (req) => {
     const u = new URL(req.url), f = import_node_path10.default.normalize(import_node_path10.default.join(dist(), decodeURIComponent(u.pathname)));
     if (u.host !== "monocut" || import_node_path10.default.relative(dist(), f).startsWith("..")) return new Response("No", { status: 403 });
     const r = await serve(f, req);
     if (f.endsWith(".html")) r.headers.set("Content-Security-Policy", csp);
     return r;
   });
-  import_electron9.protocol.handle("media", (req) => {
+  import_electron10.protocol.handle("media", (req) => {
     const f = Buffer.from(new URL(req.url).pathname.slice(1), "base64url").toString("utf8");
     return allowed.has(import_node_path10.default.resolve(f)) ? serve(f, req) : new Response("Not allowed", { status: 403 });
   });
-  import_electron9.session.defaultSession.setSpellCheckerEnabled(false);
-  if (process.platform !== "darwin") import_electron9.session.defaultSession.setSpellCheckerLanguages([]);
-  const ses = import_electron9.session.defaultSession, ours = (u) => String(u || "").startsWith("app://monocut");
+  import_electron10.session.defaultSession.setSpellCheckerEnabled(false);
+  if (process.platform !== "darwin") import_electron10.session.defaultSession.setSpellCheckerLanguages([]);
+  const ses = import_electron10.session.defaultSession, ours = (u) => String(u || "").startsWith("app://monocut");
   const ok = ["media", "display-capture", "local-fonts", "clipboard-sanitized-write", "fullscreen", "audioCapture", "videoCapture", "speaker-selection"];
   ses.setPermissionRequestHandler((wc, perm, cb) => cb(ours(wc?.getURL()) && ok.includes(perm)));
   ses.setPermissionCheckHandler((wc, perm, origin) => ours(origin) && ok.includes(perm));
   ses.setDisplayMediaRequestHandler(async (_req, cb) => {
     try {
-      const [s] = await import_electron9.desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 0, height: 0 } });
+      const [s] = await import_electron10.desktopCapturer.getSources({ types: ["screen"], thumbnailSize: { width: 0, height: 0 } });
       cb({ video: s, audio: "loopback" });
     } catch {
       cb({});
@@ -45876,7 +45949,7 @@ function installProtocols() {
 }
 var safe = (win2) => {
   win2.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https:\/\//.test(url)) import_electron9.shell.openExternal(url);
+    if (/^https:\/\//.test(url)) import_electron10.shell.openExternal(url);
     return { action: "deny" };
   });
   win2.webContents.on("will-navigate", (e, url) => {
@@ -45885,8 +45958,8 @@ var safe = (win2) => {
   return win2;
 };
 function mainWindow() {
-  const wa = import_electron9.screen.getPrimaryDisplay().workAreaSize;
-  const win2 = safe(new import_electron9.BrowserWindow({ width: Math.min(1480, wa.width), height: Math.min(900, wa.height), minWidth: 1024, minHeight: 660, show: false, title: "Monocut", icon: icon(), backgroundColor: overlayColors().color, titleBarStyle: "hidden", titleBarOverlay: overlayColors(), webPreferences: { preload: preload(), sandbox: true, backgroundThrottling: false, spellcheck: false } }));
+  const wa = import_electron10.screen.getPrimaryDisplay().workAreaSize;
+  const win2 = safe(new import_electron10.BrowserWindow({ width: Math.min(1480, wa.width), height: Math.min(900, wa.height), minWidth: 1024, minHeight: 660, show: false, title: "Monocut", icon: icon(), backgroundColor: overlayColors().color, titleBarStyle: "hidden", titleBarOverlay: overlayColors(), webPreferences: { preload: preload(), sandbox: true, backgroundThrottling: false, spellcheck: false } }));
   win2.loadURL(page("app"));
   win2.once("ready-to-show", () => {
     if (!process.argv.includes("--hidden")) win2.show();
@@ -45898,7 +45971,7 @@ var overlayColors = () => {
   return { color: p.base, symbolColor: p.ink, height: 40 };
 };
 function audioWindow() {
-  const win2 = safe(new import_electron9.BrowserWindow({ show: false, width: 200, height: 100, webPreferences: { preload: preload(), sandbox: true, backgroundThrottling: false } }));
+  const win2 = safe(new import_electron10.BrowserWindow({ show: false, width: 200, height: 100, webPreferences: { preload: preload(), sandbox: true, backgroundThrottling: false } }));
   win2.loadURL(page("audio"));
   return win2;
 }
@@ -45908,14 +45981,14 @@ async function toast(text, icon2 = "dot", silent) {
   const o = settings.get().overlay;
   if (!o.enabled && !o.sound) return;
   if (!toastWin || toastWin.isDestroyed()) {
-    toastWin = new import_electron9.BrowserWindow({ width: 320, height: 64, show: false, frame: false, transparent: true, focusable: false, skipTaskbar: true, alwaysOnTop: true, resizable: false, hasShadow: false, webPreferences: { preload: preload(), sandbox: true, autoplayPolicy: "no-user-gesture-required" } });
+    toastWin = new import_electron10.BrowserWindow({ width: 320, height: 64, show: false, frame: false, transparent: true, focusable: false, skipTaskbar: true, alwaysOnTop: true, resizable: false, hasShadow: false, webPreferences: { preload: preload(), sandbox: true, autoplayPolicy: "no-user-gesture-required" } });
     toastWin.setAlwaysOnTop(true, "screen-saver");
     toastWin.setIgnoreMouseEvents(true);
     toastWin.setContentProtection(true);
     toastWin.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     await toastWin.loadURL(page("toast"));
   }
-  const b = import_electron9.screen.getDisplayNearestPoint(import_electron9.screen.getCursorScreenPoint()).bounds, m = 20;
+  const b = import_electron10.screen.getDisplayNearestPoint(import_electron10.screen.getCursorScreenPoint()).bounds, m = 20;
   toastWin.setPosition(o.position.includes("left") ? b.x + m : b.x + b.width - 320 - m, o.position.includes("bottom") ? b.y + b.height - 64 - m : b.y + m);
   toastWin.webContents.send("mc:toast", { text, icon: icon2, sound: o.sound && !silent });
   if (o.enabled) toastWin.showInactive();
@@ -45932,18 +46005,18 @@ function webcamWindow(on) {
     return false;
   }
   if (cam && !cam.isDestroyed()) return true;
-  const s = settings.get().webcam, wa = import_electron9.screen.getPrimaryDisplay().workArea;
-  cam = safe(new import_electron9.BrowserWindow({ width: s.size, height: s.size, x: wa.x + 24, y: wa.y + wa.height - s.size - 24, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, minWidth: 120, minHeight: 120, webPreferences: { preload: preload(), sandbox: true } }));
+  const s = settings.get().webcam, wa = import_electron10.screen.getPrimaryDisplay().workArea;
+  cam = safe(new import_electron10.BrowserWindow({ width: s.size, height: s.size, x: wa.x + 24, y: wa.y + wa.height - s.size - 24, frame: false, transparent: true, alwaysOnTop: true, skipTaskbar: true, hasShadow: false, minWidth: 120, minHeight: 120, webPreferences: { preload: preload(), sandbox: true } }));
   cam.setAlwaysOnTop(true, "screen-saver");
   cam.loadURL(page("webcam"));
   return true;
 }
 var webcamOn = () => !!cam && !cam.isDestroyed();
 async function badge(n, m) {
-  const d = import_electron9.screen.getAllDisplays().find((x) => x.id === m?.id);
+  const d = import_electron10.screen.getAllDisplays().find((x) => x.id === m?.id);
   if (!d) throw new Error(`Monitor ${n} is not connected.`);
   const w = 420, h = 300, b = d.bounds;
-  const win2 = new import_electron9.BrowserWindow({ width: w, height: h, x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round((b.height - h) / 2), show: false, frame: false, transparent: true, focusable: false, skipTaskbar: true, alwaysOnTop: true, resizable: false, hasShadow: false, webPreferences: { preload: preload(), sandbox: true } });
+  const win2 = new import_electron10.BrowserWindow({ width: w, height: h, x: b.x + Math.round((b.width - w) / 2), y: b.y + Math.round((b.height - h) / 2), show: false, frame: false, transparent: true, focusable: false, skipTaskbar: true, alwaysOnTop: true, resizable: false, hasShadow: false, webPreferences: { preload: preload(), sandbox: true } });
   win2.setAlwaysOnTop(true, "screen-saver");
   win2.setIgnoreMouseEvents(true);
   win2.setContentProtection(true);
@@ -46068,7 +46141,7 @@ async function silences(file5, { db: db2 = -36, min = 0.45, track = 0 } = {}) {
 
 // src/main/projects.js
 init_define_UPDATE_KEYS();
-var import_electron11 = require("electron");
+var import_electron12 = require("electron");
 var import_node_fs11 = __toESM(require("node:fs"));
 var import_node_path13 = __toESM(require("node:path"));
 
@@ -46146,7 +46219,7 @@ var LOOPS = {
 
 // src/main/mine.js
 init_define_UPDATE_KEYS();
-var import_electron10 = require("electron");
+var import_electron11 = require("electron");
 var import_node_fs10 = __toESM(require("node:fs"));
 var import_node_path12 = __toESM(require("node:path"));
 
@@ -46169,7 +46242,7 @@ function usedIn(p) {
 
 // src/main/mine.js
 var root = () => {
-  const d = import_node_path12.default.join(import_electron10.app.getPath("userData"), "templates");
+  const d = import_node_path12.default.join(import_electron11.app.getPath("userData"), "templates");
   import_node_fs10.default.mkdirSync(d, { recursive: true });
   return d;
 };
@@ -46223,7 +46296,7 @@ function rename(id, name) {
   t.name = String(name).trim().slice(0, 60) || t.name;
   write(f, t);
 }
-var goneFile = () => import_node_path12.default.join(import_electron10.app.getPath("userData"), "montages.json");
+var goneFile = () => import_node_path12.default.join(import_electron11.app.getPath("userData"), "montages.json");
 var gone = () => {
   try {
     return JSON.parse(import_node_fs10.default.readFileSync(goneFile(), "utf8"));
@@ -46231,7 +46304,7 @@ var gone = () => {
     return [];
   }
 };
-var projects = () => import_node_path12.default.join(import_electron10.app.getPath("userData"), "projects");
+var projects = () => import_node_path12.default.join(import_electron11.app.getPath("userData"), "projects");
 async function montages() {
   const out = gone().map((g) => ({ ...g, gone: true }));
   for (const f of await import_node_fs10.default.promises.readdir(projects()).catch(() => [])) if (f.endsWith(".json")) try {
@@ -46254,7 +46327,7 @@ function registerMine(handle2, ui2) {
   handle2("montage:list", montages);
   handle2("montage:forget", (id) => write(goneFile(), gone().filter((g) => g.id !== id)));
   handle2("thumbnail:save", (url) => {
-    const img = import_electron10.nativeImage.createFromDataURL(url);
+    const img = import_electron11.nativeImage.createFromDataURL(url);
     if (img.isEmpty()) throw new Error("That picture is empty.");
     let q = 95, b = img.toJPEG(q);
     while (b.length > 195e4 && q > 50) b = img.toJPEG(q -= 8);
@@ -46269,7 +46342,7 @@ function registerMine(handle2, ui2) {
 
 // src/main/projects.js
 var dir = () => {
-  const d = import_node_path13.default.join(import_electron11.app.getPath("userData"), "projects");
+  const d = import_node_path13.default.join(import_electron12.app.getPath("userData"), "projects");
   import_node_fs11.default.mkdirSync(d, { recursive: true });
   return d;
 };
@@ -46324,7 +46397,7 @@ function registerProjects(handle2) {
 
 // src/main/exporter.js
 init_define_UPDATE_KEYS();
-var import_electron12 = require("electron");
+var import_electron13 = require("electron");
 var import_node_path14 = __toESM(require("node:path"));
 var import_node_fs12 = __toESM(require("node:fs"));
 var jobs2 = /* @__PURE__ */ new Map();
@@ -46349,7 +46422,7 @@ async function exportProject(ui2, p, o, id) {
       out = f;
     }
   }
-  const win2 = new import_electron12.BrowserWindow({ show: false, width: 400, height: 300, webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false, backgroundThrottling: false, webSecurity: true } });
+  const win2 = new import_electron13.BrowserWindow({ show: false, width: 400, height: 300, webPreferences: { nodeIntegration: true, contextIsolation: false, sandbox: false, backgroundThrottling: false, webSecurity: true } });
   const tmp = import_node_fs12.default.mkdtempSync(import_node_path14.default.join(cacheDir(), "export-"));
   const job2 = { win: win2 };
   jobs2.set(id, job2);
@@ -46364,17 +46437,17 @@ async function exportProject(ui2, p, o, id) {
         if (e.sender !== win2.webContents) return;
         if (m.p != null) ui2.send("export", { id, p: m.p, text: m.text, fps: m.fps });
         if (m.done) {
-          import_electron12.ipcMain.off("export:msg", h);
+          import_electron13.ipcMain.off("export:msg", h);
           resolve();
         }
         if (m.error) {
-          import_electron12.ipcMain.off("export:msg", h);
+          import_electron13.ipcMain.off("export:msg", h);
           reject(new Error(m.error));
         }
       };
-      import_electron12.ipcMain.on("export:msg", h);
+      import_electron13.ipcMain.on("export:msg", h);
       win2.webContents.on("render-process-gone", (_e, d) => {
-        import_electron12.ipcMain.off("export:msg", h);
+        import_electron13.ipcMain.off("export:msg", h);
         reject(new Error("The export stopped by itself (" + d.reason + "). Try a smaller size."));
       });
       encArgs(o).then((video) => win2.webContents.send("go", { p, o, out, tmp, ffmpeg: ffmpegPath(), video, dur }));
@@ -46411,7 +46484,7 @@ function registerExport(handle2, ui2) {
 init_define_UPDATE_KEYS();
 var import_node_fs13 = __toESM(require("node:fs"));
 var import_node_path16 = __toESM(require("node:path"));
-var import_electron14 = require("electron");
+var import_electron15 = require("electron");
 
 // src/main/synth.js
 init_define_UPDATE_KEYS();
@@ -46421,7 +46494,7 @@ var SFX = { whoosh: "Whoosh", swish: "Fast swish", impact: "Impact", boom: "Deep
 
 // src/main/jobs.js
 init_define_UPDATE_KEYS();
-var import_electron13 = require("electron");
+var import_electron14 = require("electron");
 var import_node_path15 = __toESM(require("node:path"));
 var procs = /* @__PURE__ */ new Map();
 function proc(kind) {
@@ -46430,7 +46503,7 @@ function proc(kind) {
     clearTimeout(p.idle);
     return p;
   }
-  const c = import_electron13.utilityProcess.fork(import_node_path15.default.join(__dirname, "ai-worker.js"), [], { serviceName: "Monocut " + kind, stdio: "pipe" });
+  const c = import_electron14.utilityProcess.fork(import_node_path15.default.join(__dirname, "ai-worker.js"), [], { serviceName: "Monocut " + kind, stdio: "pipe" });
   let err = "";
   c.stderr?.on("data", (d) => {
     err = (err + d).slice(-1500);
@@ -46468,7 +46541,7 @@ var stopJobs = () => {
   for (const p of procs.values()) p.c.kill();
   procs.clear();
 };
-import_electron13.app.on("will-quit", stopJobs);
+import_electron14.app.on("will-quit", stopJobs);
 
 // src/main/sounds.js
 var makeMusic = async (style, sec, seed = 1) => {
@@ -46512,7 +46585,7 @@ function registerSounds(handle2, ui2) {
   handle2("file:save", async (name, text) => {
     const ext = import_node_path16.default.extname(name).slice(1);
     if (!/^(srt|txt)$/.test(ext)) throw new Error("Wrong kind of file.");
-    const r = await import_electron14.dialog.showSaveDialog(ui2.win(), { defaultPath: name.replace(/[\\/:*?"<>|]/g, " "), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
+    const r = await import_electron15.dialog.showSaveDialog(ui2.win(), { defaultPath: name.replace(/[\\/:*?"<>|]/g, " "), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
     if (r.canceled) return null;
     await import_node_fs13.default.promises.writeFile(r.filePath, "\uFEFF" + text, "utf8");
     return r.filePath;
@@ -46521,10 +46594,10 @@ function registerSounds(handle2, ui2) {
 
 // src/main/secrets.js
 init_define_UPDATE_KEYS();
-var import_electron15 = require("electron");
+var import_electron16 = require("electron");
 var import_node_fs14 = __toESM(require("node:fs"));
 var import_node_path17 = __toESM(require("node:path"));
-var file3 = () => import_node_path17.default.join(import_electron15.app.getPath("userData"), "secrets.json");
+var file3 = () => import_node_path17.default.join(import_electron16.app.getPath("userData"), "secrets.json");
 var data;
 var load = () => {
   if (!data) try {
@@ -46539,7 +46612,7 @@ function getSecret(k) {
   const v = load()[k];
   if (!v) return "";
   try {
-    return import_electron15.safeStorage.decryptString(Buffer.from(v, "base64"));
+    return import_electron16.safeStorage.decryptString(Buffer.from(v, "base64"));
   } catch {
     return "";
   }
@@ -46548,8 +46621,8 @@ function setSecret(k, v) {
   if (!/^[a-z0-9:_-]{2,60}$/i.test(k)) throw new Error("Bad name.");
   load();
   if (v) {
-    if (!import_electron15.safeStorage.isEncryptionAvailable()) throw new Error("This PC cannot lock the key safely, so it was not saved.");
-    data[k] = import_electron15.safeStorage.encryptString(String(v)).toString("base64");
+    if (!import_electron16.safeStorage.isEncryptionAvailable()) throw new Error("This PC cannot lock the key safely, so it was not saved.");
+    data[k] = import_electron16.safeStorage.encryptString(String(v)).toString("base64");
   } else delete data[k];
   const t = file3() + ".tmp";
   import_node_fs14.default.writeFileSync(t, JSON.stringify(data), { mode: 384 });
@@ -46571,7 +46644,7 @@ var import_node_crypto4 = __toESM(require("node:crypto"));
 
 // src/main/ai/models.js
 init_define_UPDATE_KEYS();
-var import_electron16 = require("electron");
+var import_electron17 = require("electron");
 var import_node_fs15 = __toESM(require("node:fs"));
 var import_node_path18 = __toESM(require("node:path"));
 var import_node_crypto3 = __toESM(require("node:crypto"));
@@ -46585,10 +46658,10 @@ var MODELS = {
   speech25: { name: "Speech to text, 25 European languages", what: "Same, for French, Spanish, German, Polish, Ukrainian and more. Used instead of the English one when installed.", url: R + "asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2", bytes: 488140948, sha: "45894326b0394a80b928be7f80dad937e94275acd0ebbd8de356c95f4d539f9d", need: ["encoder.int8.onnx", "tokens.txt"] },
   voices: { name: "AI voices, English", what: "28 natural voices, American and British", url: R + "tts-models/kokoro-int8-multi-lang-v1_0.tar.bz2", bytes: 132371493, sha: "986f8279096a8feeba7debbb229c9d878cb52caed46ad53279b2a0557bf121d7", need: ["model.int8.onnx", "voices.bin"] }
 };
-var base = () => process.env.MONOCUT_MODELS || import_node_path18.default.join(import_electron16.app.getPath("userData"), "models");
+var base = () => process.env.MONOCUT_MODELS || import_node_path18.default.join(import_electron17.app.getPath("userData"), "models");
 var modelDir = (id) => import_node_path18.default.join(base(), id);
 var has = (id) => MODELS[id].need.every((f) => import_node_fs15.default.existsSync(import_node_path18.default.join(modelDir(id), f)));
-var tagDir = () => import_electron16.app.isPackaged ? import_node_path18.default.join(process.resourcesPath, "models", "ced") : import_node_path18.default.join(import_electron16.app.getAppPath(), "vendor", "models", "ced");
+var tagDir = () => import_electron17.app.isPackaged ? import_node_path18.default.join(process.resourcesPath, "models", "ced") : import_node_path18.default.join(import_electron17.app.getAppPath(), "vendor", "models", "ced");
 async function published(url, signal) {
   const [, tag, name] = /download\/([^/]+)\/(.+)$/.exec(url);
   try {
@@ -47287,9 +47360,9 @@ var import_node_fs17 = __toESM(require("node:fs"));
 var import_node_http = __toESM(require("node:http"));
 var import_node_path20 = __toESM(require("node:path"));
 var import_node_crypto5 = __toESM(require("node:crypto"));
-var import_electron17 = require("electron");
+var import_electron18 = require("electron");
 var PORT = 43110;
-var T = process.env.MONOCUT_TEST_POST && !import_electron17.app.isPackaged ? process.env.MONOCUT_TEST_POST : "";
+var T = process.env.MONOCUT_TEST_POST && !import_electron18.app.isPackaged ? process.env.MONOCUT_TEST_POST : "";
 var at2 = (u) => T ? T + "/" + u.replace(/^https:\/\//, "") : u;
 var b64 = (b) => b.toString("base64url");
 var cancelled = () => Object.assign(new Error("Cancelled"), { cancelled: true });
@@ -47337,7 +47410,7 @@ function login(makeUrl, pathName) {
     };
     waiting = { stop: stop2 };
     srv.on("error", () => stop2(new Error(`Port ${PORT} is in use by another program, so the sign-in could not start.`)));
-    srv.listen(PORT, "127.0.0.1", () => import_electron17.shell.openExternal(makeUrl(state)).catch(() => stop2(new Error("Your browser could not be opened."))));
+    srv.listen(PORT, "127.0.0.1", () => import_electron18.shell.openExternal(makeUrl(state)).catch(() => stop2(new Error("Your browser could not be opened."))));
   });
 }
 var store = (k, v) => setSecret(k, v ? JSON.stringify(v) : "");
@@ -47627,10 +47700,10 @@ function registerPosting(handle2, ui2) {
 
 // src/main/stats/index.js
 init_define_UPDATE_KEYS();
-var import_electron18 = require("electron");
+var import_electron19 = require("electron");
 var import_node_fs18 = __toESM(require("node:fs"));
 var import_node_path21 = __toESM(require("node:path"));
-var file4 = () => import_node_path21.default.join(import_electron18.app.getPath("userData"), "stats.json");
+var file4 = () => import_node_path21.default.join(import_electron19.app.getPath("userData"), "stats.json");
 var db;
 var load2 = () => {
   if (!db) try {
@@ -47795,8 +47868,8 @@ var refresh = (k) => busy2[k] ??= JOB[k]().then((r) => {
 });
 function registerStats(handle2, ui2) {
   const view = async () => {
-    const d = load2(), show = (k) => ready(k) && d[k] ? { ...d[k], vids: Object.values(d[k].vids).filter((v) => !v.gone) } : null;
-    return { yt: show("yt"), tt: show("tt"), ready: { yt: ready("yt"), tt: ready("tt") }, own: !!signedIn("yt"), hasKey: hasSecret("stats:yt-key"), errors: { ...errors }, app: await made(), today: day() };
+    const d = load2(), show2 = (k) => ready(k) && d[k] ? { ...d[k], vids: Object.values(d[k].vids).filter((v) => !v.gone) } : null;
+    return { yt: show2("yt"), tt: show2("tt"), ready: { yt: ready("yt"), tt: ready("tt") }, own: !!signedIn("yt"), hasKey: hasSecret("stats:yt-key"), errors: { ...errors }, app: await made(), today: day() };
   };
   handle2("stats:get", view);
   handle2("stats:refresh", async (k) => {
@@ -47831,7 +47904,7 @@ function registerStats(handle2, ui2) {
 
 // src/main/update.js
 init_define_UPDATE_KEYS();
-var import_electron19 = require("electron");
+var import_electron20 = require("electron");
 var import_node_fs20 = __toESM(require("node:fs"));
 var import_node_path23 = __toESM(require("node:path"));
 
@@ -47945,10 +48018,10 @@ function openFile(b) {
 }
 
 // src/main/update.js
-var M = globalThis.__monocut || { version: import_electron19.app.getVersion(), installed: import_electron19.app.getVersion(), dir: __dirname, home: __dirname, shell: 1, keys: [], root: import_node_path23.default.join(import_electron19.app.getPath("userData"), "updates"), good() {
+var M = globalThis.__monocut || { version: import_electron20.app.getVersion(), installed: import_electron20.app.getVersion(), dir: __dirname, home: __dirname, shell: 1, keys: [], root: import_node_path23.default.join(import_electron20.app.getPath("userData"), "updates"), good() {
 }, busy: () => false };
 var version = M.version;
-var test = !import_electron19.app.isPackaged && process.env.MONOCUT_TEST_UPDATE;
+var test = !import_electron20.app.isPackaged && process.env.MONOCUT_TEST_UPDATE;
 var URL_ = test || "https://raw.githubusercontent.com/YOALTa/monocut-updates/main/update.json";
 var fine = (u) => /^https:\/\//.test(u) || test && /^http:\/\/127\.0\.0\.1:/.test(u);
 var st = { state: URL_ ? "idle" : "off", version: "", notes: [], p: 0, text: "", at: 0 };
@@ -47965,7 +48038,7 @@ async function get(url, max, ms = 2e4) {
   const stop2 = new AbortController();
   let timer = setTimeout(() => stop2.abort(), ms);
   try {
-    const r = await import_electron19.net.fetch(url, { cache: "no-store", credentials: "omit", redirect: "follow", signal: stop2.signal });
+    const r = await import_electron20.net.fetch(url, { cache: "no-store", credentials: "omit", redirect: "follow", signal: stop2.signal });
     if (r.url && !fine(r.url)) throw new Error("Updates only come over a secure connection.");
     if (!r.ok) throw new Error(`The update page answered with ${r.status}.`);
     const out = [];
@@ -47984,15 +48057,15 @@ async function get(url, max, ms = 2e4) {
 }
 var read2 = (u) => ({ version: u.version, notes: u.notes });
 async function fetchAll(u, text, from) {
-  const part = import_node_path23.default.join(M.root, "part"), mark = import_node_path23.default.join(part, "update.json");
+  const part = import_node_path23.default.join(M.root, "part"), mark2 = import_node_path23.default.join(part, "update.json");
   let old = "";
   try {
-    old = import_node_fs20.default.readFileSync(mark, "utf8");
+    old = import_node_fs20.default.readFileSync(mark2, "utf8");
   } catch {
   }
   if (old !== text) import_node_fs20.default.rmSync(part, { recursive: true, force: true });
   import_node_fs20.default.mkdirSync(part, { recursive: true });
-  import_node_fs20.default.writeFileSync(mark, text);
+  import_node_fs20.default.writeFileSync(mark2, text);
   const have = /* @__PURE__ */ new Map();
   for (const d of /* @__PURE__ */ new Set([M.dir, M.home])) for (const f of walk(d)) {
     const p = import_node_path23.default.join(d, f);
@@ -48108,7 +48181,7 @@ function registerUpdate(handle2, ui2, { busy: busy3, restart }) {
   handle2("update:check", () => check2(true));
   handle2("update:file", async (f) => {
     if (!f) {
-      const r = await import_electron19.dialog.showOpenDialog(ui2.win(), { title: "Open an update file", properties: ["openFile"], filters: [{ name: "Monocut update", extensions: ["zip", "monocut"] }] });
+      const r = await import_electron20.dialog.showOpenDialog(ui2.win(), { title: "Open an update file", properties: ["openFile"], filters: [{ name: "Monocut update", extensions: ["zip", "monocut"] }] });
       if (r.canceled) return null;
       f = r.filePaths[0];
     }
@@ -48140,13 +48213,13 @@ function registerUpdate(handle2, ui2, { busy: busy3, restart }) {
 }
 
 // src/main/main.js
-if (process.env.MONOCUT_DATA) import_electron20.app.setPath("userData", process.env.MONOCUT_DATA);
-if (!import_electron20.app.requestSingleInstanceLock()) import_electron20.app.quit();
-import_electron20.app.setAppUserModelId("app.monocut");
-import_electron20.app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling");
-import_electron20.app.commandLine.appendSwitch("disable-component-update");
-import_electron20.app.commandLine.appendSwitch("disable-renderer-backgrounding");
-if (process.platform === "win32") import_electron20.app.commandLine.appendSwitch("force_high_performance_gpu");
+if (process.env.MONOCUT_DATA) import_electron21.app.setPath("userData", process.env.MONOCUT_DATA);
+if (!import_electron21.app.requestSingleInstanceLock()) import_electron21.app.quit();
+import_electron21.app.setAppUserModelId("app.monocut");
+import_electron21.app.commandLine.appendSwitch("disable-features", "HardwareMediaKeyHandling");
+import_electron21.app.commandLine.appendSwitch("disable-component-update");
+import_electron21.app.commandLine.appendSwitch("disable-renderer-backgrounding");
+if (process.platform === "win32") import_electron21.app.commandLine.appendSwitch("force_high_performance_gpu");
 registerSchemes();
 var capture = new Capture();
 var win;
@@ -48155,12 +48228,12 @@ var tray;
 var quitting = false;
 var micMuted = false;
 var send2 = (n, ...a) => {
-  for (const w of import_electron20.BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("mc:" + n, ...a);
+  for (const w of import_electron21.BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send("mc:" + n, ...a);
 };
 var ui = { send: send2, win: () => win };
 var working2 = /* @__PURE__ */ new Map();
 function handle(name, fn) {
-  import_electron20.ipcMain.handle("mc:" + name, async (e, ...a) => {
+  import_electron21.ipcMain.handle("mc:" + name, async (e, ...a) => {
     if (!e.senderFrame?.url.startsWith("app://monocut/")) return { error: "Not allowed" };
     const id = Symbol(name);
     working2.set(id, { name, at: Date.now() });
@@ -48283,7 +48356,7 @@ var act = (n) => Promise.resolve().then(() => actions[n]()).catch((e) => {
 });
 var bindProblems = {};
 function bindKeys() {
-  import_electron20.globalShortcut.unregisterAll();
+  import_electron21.globalShortcut.unregisterAll();
   bindProblems = {};
   const seen3 = {};
   for (const [name, key] of Object.entries(settings.get().hotkeys)) {
@@ -48295,7 +48368,7 @@ function bindKeys() {
     seen3[key] = 1;
     let ok = false;
     try {
-      ok = import_electron20.globalShortcut.register(key, () => act(name));
+      ok = import_electron21.globalShortcut.register(key, () => act(name));
     } catch {
     }
     if (!ok) bindProblems[name] = "Windows or another app is already using these keys.";
@@ -48312,12 +48385,12 @@ function makeWindow() {
     }
   });
   win.on("closed", () => {
-    if (!quitting) import_electron20.app.quit();
+    if (!quitting) import_electron21.app.quit();
   });
 }
 function trayMenu() {
   const s = capture.state(), k = settings.get().hotkeys;
-  tray?.setContextMenu(import_electron20.Menu.buildFromTemplate([
+  tray?.setContextMenu(import_electron21.Menu.buildFromTemplate([
     { label: "Open Monocut", click: showApp },
     { type: "separator" },
     { label: s.mainRec ? "Stop recording" : "Start recording", accelerator: k.record || void 0, registerAccelerator: false, click: () => act("record") },
@@ -48341,23 +48414,23 @@ async function quit(again) {
   }
   library.flush();
   killAll();
-  if (again === true) import_electron20.app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") });
-  import_electron20.app.quit();
+  if (again === true) import_electron21.app.relaunch({ args: process.argv.slice(1).filter((a) => a !== "--hidden") });
+  import_electron21.app.quit();
 }
-import_electron20.app.on("second-instance", showApp);
-import_electron20.app.on("before-quit", (e) => {
+import_electron21.app.on("second-instance", showApp);
+import_electron21.app.on("before-quit", (e) => {
   if (!quitting) {
     e.preventDefault();
     quit();
   }
 });
-import_electron20.app.on("window-all-closed", () => {
+import_electron21.app.on("window-all-closed", () => {
 });
-import_electron20.app.on("will-quit", () => {
-  import_electron20.globalShortcut.unregisterAll();
+import_electron21.app.on("will-quit", () => {
+  import_electron21.globalShortcut.unregisterAll();
   killAll();
 });
-import_electron20.app.whenReady().then(async () => {
+import_electron21.app.whenReady().then(async () => {
   settings.load();
   library.init();
   if (settings.get().look.image) allow(settings.get().look.image);
@@ -48375,10 +48448,10 @@ import_electron20.app.whenReady().then(async () => {
   registerStats(handle, ui);
   registerUpdate(handle, ui, { busy: occupied, restart: () => quit(true) });
   audio = audioWindow();
-  import_electron20.ipcMain.on("mc:pcm", (e, b) => {
+  import_electron21.ipcMain.on("mc:pcm", (e, b) => {
     if (e.sender === audio.webContents) capture.onAudio(Buffer.from(b.buffer, b.byteOffset, b.byteLength));
   });
-  import_electron20.ipcMain.on("mc:pcminfo", (e, i) => {
+  import_electron21.ipcMain.on("mc:pcminfo", (e, i) => {
     if (e.sender === audio.webContents) capture.sound.info(i);
   });
   audio.webContents.once("did-finish-load", () => {
@@ -48391,14 +48464,14 @@ import_electron20.app.whenReady().then(async () => {
     import_node_os3.default.setPriority(0, import_node_os3.default.constants.priority.PRIORITY_ABOVE_NORMAL);
   } catch {
   }
-  import_electron20.ipcMain.on("mc:levels", (e, l) => {
+  import_electron21.ipcMain.on("mc:levels", (e, l) => {
     capture.levels = l;
     win?.webContents.send("mc:levels", l);
   });
   makeWindow();
-  import_electron20.Menu.setApplicationMenu(null);
-  const img = import_electron20.nativeImage.createFromPath(import_node_path24.default.join(dist(), "assets", "tray.png"));
-  tray = new import_electron20.Tray(img);
+  import_electron21.Menu.setApplicationMenu(null);
+  const img = import_electron21.nativeImage.createFromPath(import_node_path24.default.join(dist(), "assets", "tray.png"));
+  tray = new import_electron21.Tray(img);
   tray.on("click", showApp);
   trayMenu();
   let trayWas = "";
@@ -48437,17 +48510,17 @@ import_electron20.app.whenReady().then(async () => {
       } catch {
       }
     }
-    if (now.startWithWindows !== old.startWithWindows) import_electron20.app.setLoginItemSettings({ openAtLogin: now.startWithWindows, args: ["--hidden"] });
+    if (now.startWithWindows !== old.startWithWindows) import_electron21.app.setLoginItemSettings({ openAtLogin: now.startWithWindows, args: ["--hidden"] });
     trayMenu();
   });
   setTimeout(() => capture.start(), 1200);
-  import_electron20.powerMonitor.on("suspend", () => {
+  import_electron21.powerMonitor.on("suspend", () => {
     if (!capture.recs().length) capture.stop();
   });
-  import_electron20.powerMonitor.on("resume", () => {
+  import_electron21.powerMonitor.on("resume", () => {
     setTimeout(() => capture.start(), 3e3);
   });
-  for (const ev of ["display-added", "display-removed", "display-metrics-changed"]) import_electron20.screen.on(ev, () => {
+  for (const ev of ["display-added", "display-removed", "display-metrics-changed"]) import_electron21.screen.on(ev, () => {
     forgetMonitors();
     clearTimeout(settings.dt);
     settings.dt = setTimeout(() => {
@@ -48468,9 +48541,9 @@ function register() {
   });
   handle("capture:state", () => capture.state());
   handle("look:picture", async (f) => {
-    const img = import_electron20.nativeImage.createFromPath(f);
+    const img = import_electron21.nativeImage.createFromPath(f);
     if (img.isEmpty()) throw new Error("That picture could not be opened. Try a PNG or JPG.");
-    const s = img.getSize(), k = Math.min(1, 2560 / s.width, 1600 / s.height), dir2 = import_node_path24.default.join(import_electron20.app.getPath("userData"), "look");
+    const s = img.getSize(), k = Math.min(1, 2560 / s.width, 1600 / s.height), dir2 = import_node_path24.default.join(import_electron21.app.getPath("userData"), "look");
     import_node_fs21.default.mkdirSync(dir2, { recursive: true });
     const out = import_node_path24.default.join(dir2, `background-${Date.now()}.jpg`);
     import_node_fs21.default.writeFileSync(out, (k < 1 ? img.resize({ width: Math.round(s.width * k), quality: "best" }) : img).toJPEG(88));
@@ -48484,7 +48557,7 @@ function register() {
   handle("capture:monitors", () => monitorPreviews());
   handle("monitors", () => monitors().map((m) => ({ i: m.i, w: m.w, h: m.h, hz: m.hz, label: m.label, primary: m.primary, engine: m.dda })));
   handle("capture:windows", async () => {
-    const [list3, apps] = await Promise.all([import_electron20.desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: true }).catch(() => []), programs()]);
+    const [list3, apps] = await Promise.all([import_electron21.desktopCapturer.getSources({ types: ["window"], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: true }).catch(() => []), programs()]);
     return list3.filter((w) => w.name.trim() && w.name !== "Monocut").map((w) => {
       const exe2 = exeFor(w.name, apps);
       return { id: w.id, name: w.name, exe: exe2, hwnd: hwndOf(w.id), app: appName({ exe: exe2, title: w.name }), img: w.thumbnail.isEmpty() ? "" : w.thumbnail.toDataURL(), icon: w.appIcon?.isEmpty() === false ? w.appIcon.toDataURL() : "" };
@@ -48510,7 +48583,7 @@ function register() {
   });
   handle("capture:discard", () => capture.discardLeftovers());
   handle("binds:pause", (on) => {
-    if (on) import_electron20.globalShortcut.unregisterAll();
+    if (on) import_electron21.globalShortcut.unregisterAll();
     else bindKeys();
   });
   handle("webcam", (on) => webcamWindow(on));
@@ -48541,7 +48614,7 @@ function register() {
     return r;
   });
   handle("library:folder", async () => {
-    const r = await import_electron20.dialog.showOpenDialog(win, { properties: ["openDirectory", "createDirectory"], defaultPath: settings.get().libraryDir });
+    const r = await import_electron21.dialog.showOpenDialog(win, { properties: ["openDirectory", "createDirectory"], defaultPath: settings.get().libraryDir });
     if (r.canceled) return null;
     settings.patch({ libraryDir: r.filePaths[0] });
     send2("library");
@@ -48550,25 +48623,25 @@ function register() {
   handle("thumb", thumb);
   handle("peaks", peaks);
   handle("strip", strip);
-  handle("show", (f) => import_electron20.shell.showItemInFolder(f));
+  handle("show", (f) => import_electron21.shell.showItemInFolder(f));
   handle("open", async (f) => {
     if (!mediaKind(f)) throw new Error("Only media files can be opened.");
-    const e = await import_electron20.shell.openPath(f);
+    const e = await import_electron21.shell.openPath(f);
     if (e) throw new Error(e);
   });
-  handle("openFolder", () => import_electron20.shell.openPath(settings.get().libraryDir));
+  handle("openFolder", () => import_electron21.shell.openPath(settings.get().libraryDir));
   handle("link", (url) => {
     if (!/^https:\/\//.test(url)) throw new Error("Only https links open.");
-    return import_electron20.shell.openExternal(url);
+    return import_electron21.shell.openExternal(url);
   });
-  import_electron20.ipcMain.on("mc:drag", (e, f) => {
+  import_electron21.ipcMain.on("mc:drag", (e, f) => {
     if (!e.senderFrame?.url.startsWith("app://monocut/") || !mediaKind(f) || !import_node_fs21.default.existsSync(f)) return;
     e.sender.startDrag({ file: f, icon: import_node_path24.default.join(dist(), "assets", "icon.png") });
   });
-  handle("copyText", (t) => import_electron20.clipboard.writeText(String(t)));
+  handle("copyText", (t) => import_electron21.clipboard.writeText(String(t)));
   handle("pick", async (kind = "media", multi = true) => {
     const F = { video: VIDEO, image: IMAGE, audio: AUDIO, media: [...VIDEO, ...IMAGE, ...AUDIO], lut: ["cube"], subs: ["srt", "vtt"], font: ["ttf", "otf", "woff2"] };
-    const r = await import_electron20.dialog.showOpenDialog(win, { properties: ["openFile", ...multi ? ["multiSelections"] : []], filters: [{ name: kind[0].toUpperCase() + kind.slice(1), extensions: F[kind] || F.media }] });
+    const r = await import_electron21.dialog.showOpenDialog(win, { properties: ["openFile", ...multi ? ["multiSelections"] : []], filters: [{ name: kind[0].toUpperCase() + kind.slice(1), extensions: F[kind] || F.media }] });
     if (r.canceled) return [];
     r.filePaths.forEach(allow);
     return r.filePaths;

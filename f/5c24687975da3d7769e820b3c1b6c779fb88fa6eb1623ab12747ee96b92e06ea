@@ -43513,6 +43513,7 @@ async function capturePage(root) {
       c.quality === "custom" && field("Bitrate", slider({ min: 4, max: 150, value: c.customMbps, unit: " Mbps", onDone: (v) => cap({ customMbps: v }) })),
       field("Format", segs([["h264", "H.264"], ["hevc", "HEVC"]], c.codec, (v) => cap({ codec: v })), "H.264 opens everywhere. HEVC files are smaller."),
       field("Encoder", select([["auto", "Automatic (best)"], ["nvenc", "NVIDIA"], ["amf", "AMD"], ["qsv", "Intel"], ["x264", "Processor (heavy)"]], c.encoder, (v) => cap({ encoder: v }))),
+      field("Way of recording", select([["auto", "Automatic"], ["classic", "Classic"]], c.way || "auto", (v) => cap({ way: v })), "Clips black, or with a yellow border? Try Classic."),
       field("Show mouse pointer", toggle(c.cursor, (v) => cap({ cursor: v }))),
       field("Countdown", segs([[0, "Off"], [3, "3s"], [5, "5s"]], c.countdown, (v) => cap({ countdown: v }))),
       h("h3", null, "Sound"),
@@ -55536,7 +55537,7 @@ async function boot() {
   pill = h("button.pill", { onClick: () => go("capture") });
   rail = h("nav.rail", { ariaLabel: "Pages" }, PAGES.map(([k, t, i]) => h("button", { "data-p": k, onClick: () => go(k) }, icon(i, 21), h("span", null, t))));
   main2 = h("main");
-  document.body.append(h("header.top", null, h("div.brand", null, mark, h("b", null, "Monocut")), pill, upBtn = h("button.upd", { hidden: true, onClick: showUpdate }), h("div#crumbs")), rail, main2);
+  document.body.append(h("header.top", null, h("div.brand", null, mark, h("b", null, "Monocut"), h("button.ver", { title: "Your version. Click for more.", onClick: () => go("settings", "about") }, S.version)), pill, upBtn = h("button.upd", { hidden: true, onClick: showUpdate }), h("div#crumbs")), rail, main2);
   pillDraw();
   mc.on("capture", (c) => {
     S.cap = c;
